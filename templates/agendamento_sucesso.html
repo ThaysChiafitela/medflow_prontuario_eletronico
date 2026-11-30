@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agendamento Confirmado - MedFlow</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <style>
+        :root {
+            --accent-color: #6f42c1; /* Roxo MedFlow */
+            --body-bg: #f8f9fa;
+            --sidebar-bg: #2c3e50; /* Azul Marinho da Sidebar */
+        }
+        body { 
+            background-color: var(--body-bg); 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+        }
+        .card-agendamento { 
+            border-radius: 15px; 
+            box-shadow: 0 10px 25px rgba(0,0,0,0.08); 
+            border: none; 
+            overflow: hidden;
+        }
+        .medflow-header { 
+            background-color: var(--sidebar-bg); 
+            padding: 30px 20px; 
+            text-align: center; 
+            border-bottom: 5px solid var(--accent-color);
+        }
+        .logo-agendamento {
+            max-width: 240px;
+            height: auto;
+        }
+        /* Ícone de Sucesso em Roxo */
+        .icon-success {
+            font-size: 5rem;
+            color: var(--accent-color);
+            animation: scaleIn 0.4s ease-in-out;
+        }
+        /* Texto de Sucesso em Roxo */
+        .text-success-custom {
+            color: var(--accent-color);
+        }
+        /* Caixa de destaque da Data em Roxo */
+        .date-box {
+            display: inline-block;
+            padding: 15px 30px;
+            background-color: #f3effb; /* Roxo bem clarinho de fundo */
+            border-radius: 12px;
+            border: 1px solid rgba(111, 66, 193, 0.2);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.03);
+        }
+        
+        @keyframes scaleIn {
+            0% { transform: scale(0); }
+            80% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container mt-5 mb-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6">
+            <div class="card card-agendamento">
+                
+                <div class="medflow-header shadow-sm">
+                    <img src="{{ url_for('static', filename='logo_clinica.png') }}" alt="Logo MedFlow" class="logo-agendamento">
+                </div>
+
+                <div class="card-body p-5 text-center bg-white">
+                    
+                    <i class="bi bi-check-circle-fill icon-success mb-3 d-inline-block"></i>
+                    
+                    <h2 class="fw-bold text-success-custom mb-4">Agendamento Confirmado!</h2>
+                    
+                    <p class="fs-6 text-muted mb-4">A consulta de <strong class="text-dark">{{ nome }}</strong> foi marcada para:</p>
+                    
+                    <div class="date-box mb-4">
+                        <h3 class="mb-0 fw-bold text-success-custom">
+                            <i class="bi bi-calendar2-check me-2"></i>{{ data }}
+                        </h3>
+                    </div>
+
+                    <div class="pt-3">
+                        <p class="text-muted small mb-0">
+                            <i class="bi bi-info-circle me-1"></i>
+                            Obrigado! Você já pode fechar esta janela e aguardar o atendimento.
+                        </p>
+                    </div>
+                    
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,74 @@
+{% extends 'base.html' %}
+{% block content %}
+
+<div class="container-fluid mt-3" style="max-width: 800px;">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h3 class="fw-bold text-dark mb-0"><i class="bi bi-sliders text-primary me-2"></i>Configurações do Sistema</h3>
+    </div>
+
+    <div class="card shadow-sm border-0" style="border-radius: 12px;">
+        <div class="card-body p-4 p-md-5">
+            <form action="{{ url_for('configuracoes') }}" method="POST">
+                
+                <h5 class="fw-bold mb-4 pb-2 border-bottom text-muted">Dados da Clínica e Profissional</h5>
+                
+                <div class="mb-4">
+                    <label class="form-label fw-bold small text-uppercase">Nome da Clínica ou Consultório</label>
+                    <input type="text" class="form-control form-control-lg bg-light" name="nome_clinica" value="{{ config.nome_clinica }}" required>
+                    <small class="text-muted">Aparecerá no cabeçalho do sistema e nos impressos.</small>
+                </div>
+
+                <div class="row mb-4">
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold small text-uppercase">Nome do(a) Médico(a)</label>
+                        <input type="text" class="form-control form-control-lg bg-light" name="nome_medico" value="{{ config.nome_medico }}" required>
+                    </div>
+                    <div class="col-md-6 mt-4 mt-md-0">
+                        <label class="form-label fw-bold small text-uppercase">Especialidade</label>
+                        <input type="text" class="form-control form-control-lg bg-light" name="especialidade" value="{{ config.especialidade }}" required>
+                    </div>                    
+                </div>
+                <div class="mb-4">
+                    <label class="form-label fw-bold small text-uppercase">CRM do(a) Médico(a) (Rodapé)</label>
+                    <input type="text" class="form-control form-control-lg bg-light" name="crm" value="{{ config.crm }}">
+                </div>
+                <div class="mb-4">
+                    <label class="form-label fw-bold small text-uppercase">Telefone de Contato (Rodapé)</label>
+                    <input type="text" class="form-control form-control-lg bg-light tel" name="telefone_contato" value="{{ config.telefone_contato }}">
+                </div>                                               
+                <div class="mb-4">
+                    <label class="form-label fw-bold small text-uppercase">E-mail de Contato (Rodapé)</label>
+                    <input type="email" class="form-control form-control-lg bg-light" name="email_contato" value="{{ config.email_contato }}">
+                </div>
+                <div class="mb-4">
+                    <label class="form-label fw-bold small text-uppercase">Endereço da Clínica (Rodapé)</label>
+                    <input type="text" class="form-control form-control-lg bg-light" name="endereco_clinica" value="{{ config.endereco_clinica }}">
+                </div>   
+                
+                <div class="d-flex justify-content-end mt-5 pt-3 border-top">
+                    <button type="submit" class="btn btn-lg px-5 shadow-sm fw-bold text-white" style="background-color: #6f42c1; border-color: #6f42c1; border-radius: 8px; transition: 0.2s;">
+                        <i class="bi bi-check2-circle me-2"></i> Salvar Configurações
+                    </button>
+                    <style>
+                        /* Pequeno efeito para quando passar o mouse por cima do botão */
+                        button[type="submit"]:hover {
+                            background-color: #59359a !important; /* Um roxo um pouco mais escuro */
+                            border-color: #59359a !important;
+                            transform: translateY(-2px);
+                        }
+                    </style>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery.mask/1.14.16/jquery.mask.min.js"></script>
+<script>
+    $(document).ready(function(){
+        $('.tel').mask('(00) 0 0000-0000');
+    });
+</script>
+
+{% endblock %}

@@ -1,0 +1,368 @@
+{% extends 'base.html' %}
+
+{% block content %}
+
+<style>
+    :root {
+        --text: #1f2937;
+        --text-muted: #6b7280; 
+        --accent: #6f42c1; 
+        --accent-light: #f3e8ff; 
+        --accent-dark: #59359a;
+        --surface: #ffffff;
+        --border: #e5e7eb; 
+        --radius: 12px;
+        --radius-sm: 8px;
+        --bg: #f8f9fa;
+        --green: #10b981;
+    }
+
+    /* CABEÇALHO DA PÁGINA REFORMULADO */
+    .page-header { 
+        display: flex; 
+        align-items: center; 
+        justify-content: space-between; 
+        margin-bottom: 32px; 
+        padding-bottom: 16px;
+        border-bottom: 1px solid var(--border);
+    }
+    .page-title { 
+        font-size: 32px; 
+        font-weight: 800; 
+        color: var(--text); 
+        letter-spacing: -0.5px;
+        margin-bottom: 4px;
+    }
+    .page-subtitle { 
+        font-size: 15px; 
+        color: var(--text-muted); 
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 500;
+    }
+    .specialty-badge {
+        background-color: var(--accent-light);
+        color: var(--accent);
+        border: 1px solid rgba(111, 66, 193, 0.2);
+        padding: 4px 12px;
+        border-radius: 99px;
+        font-size: 12px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .btn-new {
+        display: flex; align-items: center; gap: 8px; background: var(--accent); color: white;
+        border: none; border-radius: var(--radius-sm); padding: 12px 24px; font-size: 15px;
+        font-weight: 600; text-decoration: none; cursor: pointer; transition: 0.2s;
+        box-shadow: 0 4px 12px rgba(111, 66, 193, 0.25);
+    }
+    .btn-new:hover { background: var(--accent-dark); color: white; transform: translateY(-2px); box-shadow: 0 6px 16px rgba(111, 66, 193, 0.35); }
+
+    /* GRID (Layout da Tela) */
+    .dashboard-grid { display: grid; grid-template-columns: 1fr; gap: 24px; align-items: start; }
+    
+    /* CARDS GENÉRICOS */
+    .card-modern {
+        background: var(--surface); border-radius: var(--radius);
+        border: 1px solid var(--border); box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+    }
+
+    /* CARD DA AGENDA COM ALTURA FIXA E SCROLL NATIVO */
+    .calendar-card {
+        padding: 20px;
+        height: 700px; 
+        display: flex;
+        flex-direction: column;
+        overflow: hidden; 
+    }
+
+    .agenda-big-title {
+        font-size: 24px;
+        font-weight: 800;
+        color: var(--accent);
+        text-transform: uppercase;
+        letter-spacing: -0.5px;
+        margin-bottom: 20px;
+        border-bottom: 2px dashed var(--border);
+        padding-bottom: 15px;
+    }
+
+    #calendar { width: 100%; height: 100%; }
+
+    /* Estilo para a barra de rolagem interna */
+    .fc-scroller::-webkit-scrollbar { width: 6px; }
+    .fc-scroller::-webkit-scrollbar-track { background: #f1f1f1; border-radius: 8px; }
+    .fc-scroller::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 8px; }
+    .fc-scroller::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+    .stats-column { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; align-items: stretch; }
+
+    /* CARD DE ESTATÍSTICAS E GRÁFICO */
+    .stat-card { padding: 24px; text-align: center; }
+    .stat-card .stat-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--text-muted); margin-bottom: 8px; }
+    .stat-card .stat-value { font-size: 48px; font-weight: 800; color: var(--accent); line-height: 1; margin-bottom: 4px; }
+    .stat-card .stat-sub { font-size: 13px; color: var(--text-muted); font-weight: 500;}
+
+    .chart-card { padding: 24px; }
+    .chart-card .chart-title { font-size: 13px; font-weight: 700; color: var(--text-muted); margin-bottom: 20px; text-transform: uppercase; letter-spacing: 1px; }
+    .chart-wrap { position: relative; height: 180px; }
+    .chart-legend { display: flex; gap: 16px; margin-top: 20px; justify-content: center; flex-wrap: wrap; }
+    .legend-item { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text); font-weight: 500;}
+    .legend-dot { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; }
+
+    /* CARD CONSULTAS DE HOJE */
+    .today-card { padding: 20px; }
+    .today-card .today-label { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--text-muted); margin-bottom: 16px; }
+    .today-list { display: flex; flex-direction: column; gap: 10px; }
+    .today-item {
+        display: flex; align-items: center; gap: 12px; padding: 12px 14px;
+        border-radius: var(--radius-sm); background: var(--bg); border-left: 4px solid transparent;
+        font-size: 13px; transition: 0.2s; cursor: pointer;
+    }
+    .today-item:hover { background: #f1f5f9; transform: translateX(2px); }
+    .today-item.waiting { border-color: var(--accent); }
+    .today-item.done    { border-color: var(--green); }
+    .today-item.missed  { border-color: #94a3b8; }
+    .today-item .item-time { font-weight: 800; color: var(--text); font-size: 13px; min-width: 40px; }
+    .today-item .item-name { flex: 1; color: var(--text); font-weight: 600; }
+    .today-item .item-badge { font-size: 10px; font-weight: 700; padding: 4px 10px; border-radius: 99px; text-transform: uppercase; letter-spacing: 0.5px; }
+    .badge-waiting { background: var(--accent-light); color: var(--accent); }
+    .badge-done    { background: #d1fae5; color: #059669; }
+    .badge-missed  { background: #f1f5f9; color: #64748b; }
+
+    /* FULLCALENDAR - CORES ATUALIZADAS */
+    .fc-toolbar-title { font-size: 20px !important; font-weight: 800 !important; color: var(--text) !important; text-transform: capitalize !important; }
+    .fc-button { font-size: 14px !important; font-weight: 600 !important; padding: 8px 16px !important; border-radius: 8px !important; border: 1px solid var(--border) !important; background: white !important; color: var(--text) !important; box-shadow: none !important; text-transform: capitalize; }
+    .fc-button-primary:not(:disabled).fc-button-active, .fc-button-primary:not(:disabled):active { background: var(--accent) !important; color: white !important; border-color: var(--accent) !important; }
+
+    .fc-theme-standard td, .fc-theme-standard th, .fc-scrollgrid { border-color: var(--border) !important; }
+    
+    /* Amarelo clarinho para o dia atual */
+    .fc .fc-day-today { background: rgba(255, 243, 205, 0.5) !important; } 
+    
+    .fc-timegrid-slot-minor { border-top: none !important; }
+    .fc-timegrid-slot { height: 50px !important; }
+    .fc-col-header-cell { padding: 12px 0 !important; border-bottom: 1px solid var(--border) !important;}
+    
+    /* Cinza claro para os dias da semana e horários */
+    .fc-col-header-cell-cushion { font-size: 14px !important; font-weight: 700 !important; color: #9ca3af !important; text-transform: uppercase !important; }
+    .fc-timegrid-slot-label-cushion { font-size: 13px !important; color: #9ca3af !important; font-weight: 600 !important; }
+
+    /* POST-IT */
+    .fc-event { border: none !important; background: transparent !important; box-shadow: none !important; }
+    .fc-event-main { padding: 0 !important; height: 100%; }
+    .postit { height: 100%; padding: 8px 10px; border-radius: 8px; position: relative; overflow: hidden; transition: transform 0.1s; }
+    .postit:hover { transform: scale(1.02); z-index: 10; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+    .postit-name { font-size: 12px; font-weight: 700; line-height: 1.3; margin-bottom: 4px; white-space: normal !important; word-wrap: break-word; }
+    .postit-meta { display: flex; align-items: center; justify-content: space-between; font-size: 11px; opacity: 0.95; }
+    .postit-time { font-weight: 700; }
+    .postit-status { font-style: normal; font-weight: 700; text-transform: uppercase; font-size: 9px; letter-spacing: 0.5px;}
+    
+    /* CORES DOS POST-ITS */
+    .postit-waiting { background: linear-gradient(135deg, #8b5cf6, #6f42c1); color: white; }
+    .postit-done { background: linear-gradient(135deg, #10b981, #059669); color: white; }
+    .postit-missed { background: linear-gradient(135deg, #f1f5f9, #e2e8f0); color: #475569; border: 1px solid #cbd5e1; }
+    .postit-blocked { background: repeating-linear-gradient(45deg, #f8fafc, #f8fafc 10px, #f1f5f9 10px, #f1f5f9 20px); color: #64748b; border: 1px dashed #cbd5e1; cursor: not-allowed; }
+
+    /* RESPONSIVIDADE */
+    @media (max-width: 1100px) { 
+        .stats-column { grid-template-columns: 1fr 1fr; } 
+    }
+    @media (max-width: 768px) {
+        .page-header { flex-direction: column; align-items: flex-start; gap: 16px; }
+        .btn-new { width: 100%; justify-content: center; }
+        .stats-column { grid-template-columns: 1fr; }        
+        .calendar-card { height: 600px; padding: 12px; }
+        .fc-toolbar { flex-direction: column; gap: 16px; }
+        .fc-toolbar-chunk { display: flex; justify-content: center; width: 100%; }
+        .fc-toolbar-title { font-size: 18px !important; }
+        .agenda-big-title { font-size: 18px; }
+    }
+</style>
+
+<div class="page-header">
+    <div>
+        <div class="page-title">{{ config_clinica.nome_clinica }}</div>
+        <div class="page-subtitle">
+            <i class="bi bi-person-circle"></i> {{ config_clinica.nome_medico }}
+            <span class="specialty-badge">{{ config_clinica.especialidade }}</span>
+        </div>
+    </div>
+    <a href="{{ url_for('novo_agendamento') }}" class="btn-new">
+        <i class="bi bi-plus-lg"></i> Novo Encaixe
+    </a>
+</div>
+
+<div class="dashboard-grid">
+    <div class="card-modern calendar-card">
+        <div class="agenda-big-title text-center">
+            <i class="bi bi-calendar2-week me-2"></i> AGENDA - {{ config_clinica.nome_medico }}
+        </div>
+        
+        <div id="calendar"></div>
+    </div>
+
+    <div class="stats-column">
+        <div class="card-modern stat-card">
+            <div class="stat-label">Pacientes Cadastrados</div>
+            <div class="stat-value">{{ total_pacientes }}</div>
+            <div class="stat-sub">Total no sistema</div>
+        </div>
+
+        <div class="card-modern today-card" id="today-card">
+            <div class="today-label text-center">Consultas de Hoje</div>
+            <div class="today-list" id="today-list">
+                <div style="font-size:13px; color:var(--text-muted); text-align:center; padding: 12px 0;">Carregando...</div>
+            </div>
+        </div>
+
+        <div class="card-modern chart-card">
+            <div class="chart-title text-center">Distribuição por Tipo</div>
+            <div class="chart-wrap">
+                <canvas id="pacientesChart"></canvas>
+            </div>
+            <div class="chart-legend">
+                <div class="legend-item">
+                    <div class="legend-dot" style="background:#6f42c1;"></div>
+                    <span>Particular ({{ total_particular }})</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-dot" style="background:#0dcaf0;"></div>
+                    <span>Convênio ({{ total_convenio }})</span>
+                </div>
+            </div>
+        </div>        
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src='https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/index.global.min.js'></script>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    var ctx = document.getElementById('pacientesChart');
+    if (ctx) {
+        new Chart(ctx.getContext('2d'), {
+            type: 'doughnut',
+            data: {
+                labels: ['Particular', 'Convênio'],
+                datasets: [{
+                    data: [{{ total_particular | default(0) }}, {{ total_convenio | default(0) }}],
+                    backgroundColor: ['#6f42c1', '#0dcaf0'],
+                    borderWidth: 0,
+                    hoverOffset: 6
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '75%',
+                plugins: {
+                    legend: { display: false }
+                }
+            }
+        });
+    }
+
+    // FULLCALENDAR
+    var calendarEl = document.getElementById('calendar');
+    if (calendarEl) {
+        calendar = new FullCalendar.Calendar(calendarEl, {
+            initialView: window.innerWidth < 768 ? 'timeGridDay' : 'timeGridWeek',
+            locale: 'pt-br',
+            hiddenDays: [0],
+            slotMinTime: '08:00:00',
+            slotMaxTime: '19:00:00',
+            allDaySlot: false,
+            height: '100%', 
+            expandRows: true,
+            
+            slotDuration: '00:30:00',
+            snapDuration: '00:15:00',
+            slotEventOverlap: false, 
+            eventMinHeight: 60,
+            stickyHeaderDates: true, 
+            
+            slotLabelContent: function(arg) {
+                return arg.date.getHours().toString().padStart(2, '0') + 'h';
+            }, 
+            
+            headerToolbar: {
+                left: 'prev,next', // Removido o botão Hoje daqui
+                center: 'title',
+                right: 'timeGridDay,timeGridWeek,dayGridMonth' // Ordem alterada: Dia, Semana, Mês
+            },
+            buttonText: { day: 'Dia', week: 'Semana', month: 'Mês' },
+            navLinks: true, 
+            navLinkDayClick: 'timeGridDay',
+            events: '/api/eventos',
+            
+            eventContent: function(arg) {
+                const status = arg.event.extendedProps.status || 'Agendado';
+                let cls = 'postit-waiting', statusText = 'Aguardando';
+                
+                if (status === 'Concluído') { cls = 'postit-done'; statusText = 'Atendido'; }
+                else if (status === 'Cancelado' || status === 'Faltou') { cls = 'postit-missed'; statusText = 'Cancelado'; }
+                else if (status === 'Bloqueado') { cls = 'postit-blocked'; statusText = 'Bloqueado'; }
+                
+                return {
+                    html: `
+                        <div class="postit ${cls}">
+                            <div class="postit-name">${arg.event.title}</div>
+                            <div class="postit-meta">
+                                <span class="postit-time">${arg.timeText}</span>
+                                <span class="postit-status">${statusText}</span>
+                            </div>
+                        </div>
+                    `
+                };
+            },
+            eventClick: function(info) {
+                if (info.event.extendedProps.status !== 'Bloqueado') {
+                    window.location.href = '/consulta/' + info.event.id + '/acolhimento';
+                }
+            },
+            eventsSet: function(events) {
+                const today = new Date(); today.setHours(0,0,0,0);
+                const tomorrow = new Date(today); tomorrow.setDate(tomorrow.getDate()+1);
+                
+                const todayEvents = events.filter(e => 
+                    e.start >= today && 
+                    e.start < tomorrow && 
+                    e.extendedProps.status !== 'Bloqueado'
+                ).sort((a,b) => a.start - b.start);
+                
+                const list = document.getElementById('today-list');
+                if (!list) return;
+                
+                if (todayEvents.length === 0) {
+                    list.innerHTML = '<div style="font-size:13px;color:var(--text-muted);text-align:center;padding:12px 0;">Nenhuma consulta para hoje!</div>';
+                    return;
+                }
+                
+                list.innerHTML = todayEvents.map(e => {
+                    const status = e.extendedProps.status || 'Agendado';
+                    let cls = 'waiting', badge = 'badge-waiting', label = 'Aguardando';
+                    if (status === 'Concluído') { cls='done'; badge='badge-done'; label='Atendido'; }
+                    else if (status === 'Faltou' || status === 'Cancelado') { cls='missed'; badge='badge-missed'; label='Cancelado'; }
+                    const time = e.start.toLocaleTimeString('pt-br', {hour:'2-digit', minute:'2-digit'});
+                    
+                    return `
+                        <div class="today-item ${cls}" onclick="window.location='/consulta/${e.id}/acolhimento'">
+                            <span class="item-time">${time}</span>
+                            <span class="item-name text-truncate">${e.title}</span>
+                            <span class="item-badge ${badge}">${label}</span>
+                        </div>
+                    `;
+                }).join('');
+            }
+        });
+        calendar.render();
+    }
+});
+</script>
+
+{% endblock %}

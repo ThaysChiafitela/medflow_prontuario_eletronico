@@ -1,0 +1,261 @@
+{% extends 'base.html' %}
+
+{% block content %}
+
+<style>
+    :root {
+        --accent-color: #6f42c1; /* Roxo Medflow */
+        --wpp-color: #0d9488;    /* Teal para WhatsApp */
+        --mail-color: #4f46e5;   /* Indigo para E-mail */
+        --print-color: #64748b;  /* Slate gray para Imprimir */
+    }
+
+    /* Tipografia para os Títulos dos Campos */
+    .form-label {
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: #6c757d; 
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        margin-bottom: 0.3rem;
+    }
+    
+    .form-control {
+        border-radius: 8px;
+        border: 1px solid #dee2e6;
+        padding: 0.6rem 1rem;
+        box-shadow: none !important;
+        transition: border-color 0.2s;
+    }
+    
+    .form-control:focus {
+        border-color: var(--accent-color);
+    }
+
+    /* Botões Pequenos (Ícones) */
+    .btn-icon-print { color: var(--print-color); border: 1px solid #cbd5e1; background: #fff; transition: 0.2s; }
+    .btn-icon-print:hover { background: var(--print-color); color: #fff; border-color: var(--print-color); }
+
+    .btn-icon-wpp { color: var(--wpp-color); border: 1px solid #cbd5e1; background: #fff; transition: 0.2s; }
+    .btn-icon-wpp:hover { background: var(--wpp-color); color: #fff; border-color: var(--wpp-color); }
+
+    .btn-icon-mail { color: var(--mail-color); border: 1px solid #cbd5e1; background: #fff; transition: 0.2s; }
+    .btn-icon-mail:hover { background: var(--mail-color); color: #fff; border-color: var(--mail-color); }
+
+    /* Botões Grandes (Ações em Lote) */
+    .btn-wpp-lote { color: var(--wpp-color); border: 1px solid var(--wpp-color); background: transparent; transition: 0.2s; }
+    .btn-wpp-lote:hover { background: var(--wpp-color); color: #fff; }
+
+    .btn-mail-lote { color: var(--mail-color); border: 1px solid var(--mail-color); background: transparent; transition: 0.2s; }
+    .btn-mail-lote:hover { background: var(--mail-color); color: #fff; }
+
+    /* Badges de exames */
+    .btn-add { cursor: pointer; transition: 0.2s; padding: 6px 10px; border-radius: 6px; }
+    .btn-add:hover { opacity: 0.8; transform: scale(1.05); color: #fff; }
+</style>
+
+<div class="card border-0 shadow-sm mb-4" style="border-radius: 12px;">
+    <div class="card-body bg-light" style="border-radius: 12px;">
+        <div class="row align-items-center">
+            <div class="col-12 col-md-8">
+                <h3 class="fw-bold mb-2 text-dark">{{ consulta.paciente.nome }}</h3>
+                
+                <div class="d-flex flex-wrap gap-3 text-muted mb-2" style="font-size: 0.95rem;">
+                    <span><strong><i class="bi bi-person-vcard"></i> CPF:</strong> {{ consulta.paciente.cpf }}</span>
+                    <span>
+                        <strong><i class="bi bi-calendar3"></i> Nasc:</strong> 
+                        {% if consulta.paciente.nascimento %}
+                            {{ consulta.paciente.nascimento.strftime('%d/%m/%Y') }} 
+                        {% else %}
+                            Não informada
+                        {% endif %}
+                        ({{ consulta.paciente.idade }} anos)
+                    </span>
+                </div>
+
+                <div>
+                    {% if consulta.paciente.alergias %}
+                        <span class="badge bg-danger bg-opacity-10 text-danger border border-danger px-3 py-2 rounded-pill shadow-sm" style="font-size: 0.85rem;">
+                            <i class="bi bi-exclamation-triangle-fill me-1"></i> Alergias: {{ consulta.paciente.alergias }}
+                        </span>
+                    {% else %}
+                        <span class="badge bg-success bg-opacity-10 text-success border border-success px-3 py-2 rounded-pill shadow-sm" style="font-size: 0.85rem;">
+                            <i class="bi bi-check-circle-fill me-1"></i> Sem alergias relatadas
+                        </span>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <div class="col-12 col-md-4 text-end mt-3 mt-md-0">
+                <a href="{{ url_for('atender', consulta_id=consulta.id) }}" class="btn btn-sm btn-outline-secondary shadow-sm" style="border-radius: 8px;">
+                    <i class="bi bi-pencil-square me-1"></i> Voltar para Evolução
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card shadow-sm border-0" style="border-radius: 12px;">
+    <div class="card-header bg-white py-3 border-bottom-0">
+        <h5 class="mb-0 fw-bold text-dark"><i class="bi bi-printer me-2 text-muted"></i>Gerador de Documentos</h5>
+    </div>
+    
+    <div class="card-body p-4 pt-2">
+        <form method="POST" id="formImpressos">
+            {{ form.csrf_token }}
+
+            <div class="mb-4">
+                <div class="d-flex justify-content-between align-items-end mb-2">
+                    {{ form.prescricao.label(class="form-label") }}
+                    <div class="btn-group shadow-sm" role="group">
+                        <button type="submit" name="acao" value="imprimir_receita" formtarget="_blank" class="btn btn-sm btn-icon-print" title="Imprimir PDF"><i class="bi bi-printer"></i></button>
+                        <button type="submit" name="acao" value="whatsapp_receita" formtarget="_self" class="btn btn-sm btn-icon-wpp" title="Enviar por WhatsApp"><i class="bi bi-whatsapp"></i></button>
+                        <button type="submit" name="acao" value="email_receita" formtarget="_self" class="btn btn-sm btn-icon-mail" title="Enviar por E-mail"><i class="bi bi-envelope"></i></button>
+                    </div>
+                </div>
+                {{ form.prescricao(class="form-control bg-light", rows="6", placeholder="Ex:\nDipirona 500mg - 1 caixa\nTomar 1 comprimido de 6 em 6 horas...") }}
+            </div>
+
+            <hr class="my-4 border-light">
+
+            <div class="mb-4">
+                <div class="d-flex justify-content-between align-items-end mb-2">
+                    <label class="form-label">Pedidos de Exames (Laboratoriais e Imagem)</label>
+                    <div class="btn-group shadow-sm" role="group">
+                        <button type="submit" name="acao" value="imprimir_exames" formtarget="_blank" class="btn btn-sm btn-icon-print" title="Imprimir PDF"><i class="bi bi-printer"></i></button>
+                        <button type="submit" name="acao" value="whatsapp_exames" formtarget="_self" class="btn btn-sm btn-icon-wpp" title="Enviar por WhatsApp"><i class="bi bi-whatsapp"></i></button>
+                        <button type="submit" name="acao" value="email_exames" formtarget="_self" class="btn btn-sm btn-icon-mail" title="Enviar por E-mail"><i class="bi bi-envelope"></i></button>
+                    </div>
+                </div>
+                
+                <div class="bg-light border-0 rounded-3 shadow-sm mb-3 p-3">
+                    <div class="row">
+                        <div class="col-md-7 border-end border-secondary-subtle">
+                            <small class="text-muted fw-bold d-block mb-2 text-uppercase" style="font-size: 0.75rem;">Laboratoriais:</small>
+                            <div class="d-flex flex-wrap gap-2">
+                                <span class="badge bg-secondary cursor-pointer btn-add" onclick="addExame('Hemograma Completo')">Hemograma</span>
+                                <span class="badge bg-secondary cursor-pointer btn-add" onclick="addExame('Glicemia de jejum, HbA1c')">Glicemia/HbA1c</span>
+                                <span class="badge bg-secondary cursor-pointer btn-add" onclick="addExame('Ureia e Creatinina')">Função Renal</span>
+                                <span class="badge bg-secondary cursor-pointer btn-add" onclick="addExame('Eletrólitos (Na, K, Ca, Mg)')">Eletrólitos</span>
+                                <span class="badge bg-secondary cursor-pointer btn-add" onclick="addExame('TGO, TGP, GGT')">Função Hepática</span>
+                                <span class="badge bg-secondary cursor-pointer btn-add" onclick="addExame('Perfil Lipídico completo')">Perfil Lipídico</span>
+                                <span class="badge bg-secondary cursor-pointer btn-add" onclick="addExame('TSH, T4 Livre')">Tireoide</span>
+                                <span class="badge bg-secondary cursor-pointer btn-add" onclick="addExame('Vitamina B12 e Ácido Fólico')">B12/Fólico</span>
+                                <span class="badge bg-secondary cursor-pointer btn-add" onclick="addExame('Vitamina D, Ferritina')">Vit D/Ferritina</span>
+                                <span class="badge bg-secondary cursor-pointer btn-add" onclick="addExame('VHS, PCR')">Inflamatórios</span>
+                                <span class="badge bg-secondary cursor-pointer btn-add" onclick="addExame('Sorologias (HIV, VDRL, Hepatites)')">Sorologias</span>
+                                <span class="badge bg-secondary cursor-pointer btn-add" onclick="addExame('FAN, Fator Reumatoide')">Autoimunes</span>
+                            </div>
+                        </div>
+                        <div class="col-md-5 ps-3">
+                            <small class="text-muted fw-bold d-block mb-2 text-uppercase" style="font-size: 0.75rem;">Imagem e Neurofisiologia:</small>
+                            <div class="d-flex flex-wrap gap-2">
+                                <span class="badge bg-dark cursor-pointer btn-add" onclick="addExame('Ressonância Magnética de Encéfalo')">RM Encéfalo</span>
+                                <span class="badge bg-dark cursor-pointer btn-add" onclick="addExame('Tomografia de Crânio')">TC Crânio</span>
+                                <span class="badge bg-dark cursor-pointer btn-add" onclick="addExame('Eletroencefalograma (EEG)')">EEG</span>
+                                <span class="badge bg-dark cursor-pointer btn-add" onclick="addExame('Eletroneuromiografia (ENMG)')">ENMG</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                {{ form.pedidos_exames(class="form-control bg-light", rows="4", id="campo_exames", placeholder="Os exames clicados acima aparecerão aqui...") }}
+            </div>
+
+            <hr class="my-4 border-light">
+
+            <div class="bg-light rounded-3 shadow-sm p-4 mb-4 border border-light">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h6 class="fw-bold mb-0 text-dark"><i class="bi bi-file-text me-2 text-muted"></i>Configuração de Atestado</h6>
+                    <div class="btn-group shadow-sm" role="group">
+                        <button type="submit" name="acao" value="imprimir_atestado" formtarget="_blank" class="btn btn-sm btn-icon-print" title="Imprimir PDF"><i class="bi bi-printer"></i></button>
+                        <button type="submit" name="acao" value="whatsapp_atestado" formtarget="_self" class="btn btn-sm btn-icon-wpp" title="Enviar por WhatsApp"><i class="bi bi-whatsapp"></i></button>
+                        <button type="submit" name="acao" value="email_atestado" formtarget="_self" class="btn btn-sm btn-icon-mail" title="Enviar por E-mail"><i class="bi bi-envelope"></i></button>
+                    </div>
+                </div>
+                
+                <div class="row align-items-end">
+                    <div class="col-md-2 mb-3 mb-md-0">
+                        <label class="form-label">Dias Afastamento:</label>
+                        <input type="number" id="dias_atestado" name="atestado_dias" class="form-control bg-white" value="{{ consulta.atestado_dias or 0 }}">
+                    </div>
+                    <div class="col-12 col-md-3 mb-3 mb-md-0">
+                        {{ form.cid.label(class="form-label") }}
+                        {{ form.cid(class="form-control bg-white", placeholder="Ex: G40") }}
+                    </div>
+                    <div class="col-12 col-md-7">
+                        <label class="form-label">Texto Adicional (Opcional):</label>
+                        <input type="text" name="atestado_texto" class="form-control bg-white" value="{{ consulta.atestado_texto or '' }}" placeholder="Ex: Necessita de repouso absoluto">
+                    </div>
+                </div>
+            </div>
+
+            <hr class="my-4 border-light">
+
+            <div class="mb-4">
+                <div class="d-flex justify-content-between align-items-end mb-2">
+                    <label class="form-label text-dark fw-bold"><i class="bi bi-file-earmark-text me-2 text-muted"></i>Laudo Médico (TEA, TDAH, etc.)</label>
+                    <div class="btn-group shadow-sm" role="group">
+                        <button type="submit" name="acao" value="imprimir_laudo" formtarget="_blank" class="btn btn-sm btn-icon-print" title="Imprimir PDF"><i class="bi bi-printer"></i></button>
+                        <button type="submit" name="acao" value="whatsapp_laudo" formtarget="_self" class="btn btn-sm btn-icon-wpp" title="Enviar por WhatsApp"><i class="bi bi-whatsapp"></i></button>
+                        <button type="submit" name="acao" value="email_laudo" formtarget="_self" class="btn btn-sm btn-icon-mail" title="Enviar por E-mail"><i class="bi bi-envelope"></i></button>
+                    </div>
+                </div>
+                <textarea class="form-control bg-light" name="laudo_texto" rows="8" placeholder="Digite o detalhamento do laudo médico aqui...">{{ consulta.laudo_texto or '' }}</textarea>
+            </div>
+
+            <hr class="my-4 border-light">
+
+            <div class="mb-4">
+                <div class="d-flex justify-content-between align-items-end mb-2">
+                    <label class="form-label text-dark fw-bold"><i class="bi bi-person-badge me-2 text-muted"></i>Declaração de Acompanhante</label>
+                    <div class="btn-group shadow-sm" role="group">
+                        <button type="submit" name="acao" value="imprimir_declaracao" formtarget="_blank" class="btn btn-sm btn-icon-print" title="Imprimir PDF"><i class="bi bi-printer"></i></button>
+                        <button type="submit" name="acao" value="whatsapp_declaracao" formtarget="_self" class="btn btn-sm btn-icon-wpp" title="Enviar por WhatsApp"><i class="bi bi-whatsapp"></i></button>
+                        <button type="submit" name="acao" value="email_declaracao" formtarget="_self" class="btn btn-sm btn-icon-mail" title="Enviar por E-mail"><i class="bi bi-envelope"></i></button>
+                    </div>
+                </div>
+                
+                <div class="row">
+                    <div class="col-md-4 mb-2">
+                        <label class="form-label">Nome do Acompanhante:</label>
+                        <input type="text" name="nome_acompanhante" class="form-control bg-white" placeholder="Ex: João da Silva (Filho)" value="{{ consulta.nome_acompanhante or '' }}">
+                    </div>
+                    <div class="col-md-8 mb-2">
+                        <label class="form-label">Observação (Opcional):</label>
+                        <input type="text" name="declaracao_texto" class="form-control bg-light" placeholder="Ex: Acompanhou das 14h às 15h" value="{{ consulta.declaracao_texto or '' }}">
+                    </div>
+                </div>
+            </div>
+
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-center border-top pt-4 mt-2 gap-3">
+                
+                <div class="btn-group shadow-sm" role="group">
+                    <button type="submit" name="acao" value="whatsapp_todos" formtarget="_self" class="btn btn-wpp-lote fw-bold" title="Enviar TUDO que estiver preenchido via WhatsApp">
+                        <i class="bi bi-whatsapp me-2"></i> Enviar Todos (WhatsApp)
+                    </button>
+                    <button type="submit" name="acao" value="email_todos" formtarget="_self" class="btn btn-mail-lote fw-bold" title="Enviar TUDO que estiver preenchido via E-mail">
+                        <i class="bi bi-envelope me-2"></i> Enviar Todos (E-mail)
+                    </button>
+                </div>
+
+                <button type="submit" name="acao" value="salvar_tudo" formtarget="_self" class="btn text-white px-5 fw-bold shadow-sm" style="background-color: var(--accent-color); border: none; border-radius: 8px; font-size: 1.05rem;">
+                    <i class="bi bi-check2-all me-2"></i> Salvar Tudo e Finalizar
+                </button>
+                
+            </div>
+            
+        </form>
+    </div>
+</div>
+
+<script>
+    // Adiciona exames à lista ao clicar nas badges
+    function addExame(exame) {
+        let campo = document.getElementById('campo_exames');
+        let quebra = campo.value.trim().length > 0 ? "\n" : "";
+        campo.value += quebra + "- " + exame;
+    }
+</script>
+
+{% endblock %}

@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Recibo - {{ nome }}</title>
+    <style>
+        /* Estilização focada no papel impresso */
+        body { 
+            font-family: 'Helvetica Neue', Arial, sans-serif; 
+            color: #2c3e50; 
+            margin: 0; 
+            padding: 40px; 
+            background: #f8f9fa; 
+        }
+        .recibo-container { 
+            background: #fff;
+            border: 2px solid #6f42c1; 
+            padding: 50px; 
+            border-radius: 12px; 
+            max-width: 800px; 
+            margin: 0 auto; 
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        
+        .header { text-align: center; margin-bottom: 50px; }
+        .header h1 { color: #6f42c1; margin: 0; font-size: 28px; letter-spacing: 1px; }
+        .header p { margin: 5px 0; color: #555; font-size: 14px; }
+        
+        .title { 
+            text-align: center; 
+            font-size: 22px; 
+            font-weight: bold; 
+            margin-bottom: 40px; 
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+        
+        .content { font-size: 18px; line-height: 2; text-align: justify; }
+        .valor-destaque { 
+            font-size: 22px; 
+            font-weight: bold; 
+            color: #000; 
+            background: #f3e8ff; 
+            padding: 4px 12px; 
+            border-radius: 6px; 
+        }
+        
+        .signature-area { margin-top: 100px; text-align: center; }
+        .signature-line { width: 350px; border-top: 1px solid #333; margin: 0 auto 10px auto; }
+        
+        .footer { 
+            margin-top: 60px; 
+            text-align: center; 
+            font-size: 12px; 
+            color: #888; 
+            border-top: 1px dashed #ccc;
+            padding-top: 15px;
+        }
+
+        /* imprimir */
+        @media print {
+            body { background: #fff; padding: 0; }
+            .recibo-container { border: none; box-shadow: none; padding: 0; max-width: 100%; }
+        }
+    </style>
+</head>
+<body onload="window.print()">
+    
+    <div class="recibo-container">
+        <div class="header">
+            <h1>NEUROLUMEN NEUROLOGIA</h1>
+            <p><strong>Dra. Sofia Albuquerque</strong> - CRM/PR 123456</p> 
+            <p>Av. Vicente Machado, 123 - Centro - Curitiba/PR | Telefone: (41) 9999-9999</p>
+        </div>
+
+        <div class="title">Recibo de Pagamento</div>
+
+        <div class="content">
+            <p>
+                Recebi de <strong>{{ nome|upper }}</strong>
+                {% if cpf %}, inscrito(a) no CPF sob o nº <strong>{{ cpf }}</strong>{% endif %}, 
+                a importância de <span class="valor-destaque">R$ {{ valor }}</span>, referente a <strong>{{ descricao }}</strong>.
+            </p>
+            <p>Para maior clareza, firmo o presente recibo.</p>
+        </div>
+
+        <div class="signature-area">
+            <p>Curitiba, {{ data }}.</p><br><br><br>
+            <div class="signature-line"></div>
+            <p><strong>Dra. Sofia Albuquerque</strong><br>Médica Neurologista - CRM/PR 123456</p>
+        </div>
+
+        <div class="footer">
+            Este recibo possui validade para fins de reembolso em planos de saúde e declaração de Imposto de Renda (IRPF).
+        </div>
+    </div>
+
+</body>
+</html>

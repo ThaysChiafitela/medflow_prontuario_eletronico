@@ -1,0 +1,187 @@
+{% extends 'base.html' %}
+{% block content %}
+
+<style>
+    :root {
+        /* Novas cores elegantes para o financeiro */
+        --finance-color: #8b5cf6; /* Violeta suave */
+        --finance-bg: #f5f3ff;    /* Fundo lilás bem clarinho */
+    }
+
+    .card-acolhimento { border-radius: 12px; border: none; }
+    .header-medico { background-color: var(--accent-color); color: white; padding: 18px; border-radius: 12px 12px 0 0; }
+    
+    .alergia-box { border-left: 5px solid #dc3545; background-color: #fff5f5; }
+    
+    /* Classes personalizadas para o box financeiro */
+    .financeiro-box { border-left: 5px solid var(--finance-color); background-color: var(--finance-bg); }
+    .text-finance { color: var(--finance-color) !important; }
+    .bg-finance { background-color: var(--finance-color) !important; color: white !important; }
+    .border-finance { border-color: var(--finance-color) !important; }
+
+    /* Foco dos inputs na cor do sistema */
+    .form-control:focus, .form-select:focus {
+        border-color: var(--accent-color);
+        box-shadow: 0 0 0 0.2rem rgba(111, 66, 193, 0.15);
+    }
+</style>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="fw-bold text-dark mb-0">Check-in do Paciente</h2>
+        <span class="text-muted small">Validação de dados e recepção</span>
+    </div>
+    <a href="{{ url_for('agenda') }}" class="btn btn-outline-secondary shadow-sm px-4" style="border-radius: 8px;">
+        <i class="bi bi-arrow-left me-2"></i> Voltar
+    </a>
+</div>
+
+<div class="card card-acolhimento shadow-sm mb-4">
+    <div class="header-medico d-flex justify-content-between align-items-center shadow-sm">
+        <div>
+            <h4 class="mb-0 fw-bold"><i class="bi bi-person-bounding-box me-2 opacity-75"></i> {{ paciente.nome }}</h4>
+            <small class="opacity-75">CPF: {{ paciente.cpf_formatado }}</small>
+        </div>
+    </div>
+    
+    <div class="card-body p-4 bg-white rounded-bottom">
+        <form method="POST" action="/consulta/{{ consulta.id }}/acolhimento">
+            <div class="row">
+                <div class="col-lg-8 pe-lg-4 border-end">
+                    <h5 class="fw-bold border-bottom pb-2 mb-4" style="color: var(--accent-color);">
+                        <i class="bi bi-file-earmark-medical me-2"></i>Ficha Clínica
+                    </h5>
+                    
+                    <div class="mb-4 p-3 alergia-box rounded shadow-sm">
+                        <label class="form-label fw-bold text-danger">Alergias (Preenchimento Obrigatório)</label>
+                        <textarea class="form-control border-danger" name="alergias" rows="2" required placeholder="Ex: Dipirona, Penicilina. Se não houver, escreva 'Nega alergias'.">{{ paciente.alergias or '' }}</textarea>
+                    </div>
+
+                    <div class="mb-3 bg-light p-3 rounded border border-light shadow-sm">
+                        <label class="form-label fw-bold text-dark">Nome do Paciente que será atendido</label>
+                        <input type="text" class="form-control border-secondary" name="nome" value="{{ paciente.nome }}" required>
+                        <small class="text-muted"><i class="bi bi-info-circle me-1"></i>Corrija aqui se o agendamento foi feito no nome do responsável.</small>
+                    </div>
+
+                    <div class="row mb-4">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-bold text-muted small text-uppercase">Celular</label>
+                            <input type="text" class="form-control tel bg-light" name="celular" value="{{ paciente.celular or '' }}" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-bold text-muted small text-uppercase">E-mail</label>
+                            <input type="email" class="form-control bg-light" name="email" value="{{ paciente.email or '' }}">
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-bold text-muted small text-uppercase">Sexo</label>
+                            <select class="form-select bg-light" name="sexo" required>
+                                <option value="" disabled {% if not paciente.sexo %}selected{% endif %}>Selecione...</option>
+                                <option value="Feminino" {% if paciente.sexo == 'Feminino' %}selected{% endif %}>Feminino</option>
+                                <option value="Masculino" {% if paciente.sexo == 'Masculino' %}selected{% endif %}>Masculino</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-bold text-muted small text-uppercase">RG</label>
+                            <input type="text" class="form-control rg bg-light" name="rg" value="{{ paciente.rg or '' }}" required>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label fw-bold text-muted small text-uppercase">CEP</label>
+                            <input type="text" class="form-control cep bg-light" name="cep" id="cep" value="{{ paciente.cep or '' }}" onblur="buscaCep()">
+                        </div>
+                        <div class="col-md-8 mb-3">
+                            <label class="form-label fw-bold text-muted small text-uppercase">Endereço</label>
+                            <input type="text" class="form-control bg-light" name="endereco" id="endereco" value="{{ paciente.endereco or '' }}" required>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label fw-bold text-muted small text-uppercase">Nº</label>
+                            <input type="text" class="form-control bg-light" name="numero" value="{{ paciente.numero or '' }}">
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label fw-bold text-muted small text-uppercase">Estado Civil</label>
+                            <select class="form-select bg-light" name="estado_civil">
+                                <option value="Solteiro(a)" {% if paciente.estado_civil == 'Solteiro(a)' %}selected{% endif %}>Solteiro(a)</option>
+                                <option value="Casado(a)" {% if paciente.estado_civil == 'Casado(a)' %}selected{% endif %}>Casado(a)</option>
+                                <option value="Divorciado(a)" {% if paciente.estado_civil == 'Divorciado(a)' %}selected{% endif %}>Divorciado(a)</option>
+                                <option value="Viúvo(a)" {% if paciente.estado_civil == 'Viúvo(a)' %}selected{% endif %}>Viúvo(a)</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label fw-bold text-muted small text-uppercase">Profissão</label>
+                            <input type="text" class="form-control bg-light" name="profissao" value="{{ paciente.profissao or '' }}">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-lg-4 mt-4 mt-lg-0">
+                    <h5 class="text-finance fw-bold border-bottom pb-2 mb-4">
+                        <i class="bi bi-wallet2 me-2"></i>Financeiro
+                    </h5>
+                    
+                    <div class="financeiro-box p-4 rounded shadow-sm">
+                        <div class="mb-4">
+                            <label class="form-label fw-bold text-dark">Convênio Utilizado</label>
+                            <select class="form-select border-finance" name="convenio_utilizado" id="convenio_utilizado">
+                                <option value="Particular" {% if convenio_sugerido == 'Particular' %}selected{% endif %}>Particular</option>
+                                <option value="Unimed" {% if convenio_sugerido == 'Unimed' %}selected{% endif %}>Unimed</option>
+                                <option value="Bradesco Saúde" {% if convenio_sugerido == 'Bradesco Saúde' %}selected{% endif %}>Bradesco Saúde</option>
+                                <option value="Amil" {% if convenio_sugerido == 'Amil' %}selected{% endif %}>Amil</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-bold text-dark">Valor Cobrado</label>
+                            <div class="input-group input-group-lg shadow-sm">
+                                <span class="input-group-text bg-finance border-finance"><i class="bi bi-currency-dollar"></i></span>
+                                <input type="number" step="0.01" class="form-control border-finance text-end fw-bold text-finance" name="valor_cobrado" value="{{ valor_sugerido }}" required>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <hr class="mt-4 mb-4 border-light">
+            
+            <div class="d-flex justify-content-end">
+                <button type="submit" class="btn btn-lg px-5 shadow text-white fw-bold" style="background-color: var(--accent-color); border-radius: 8px; transition: 0.2s;" onmouseover="this.style.opacity='0.9'" onmouseout="this.style.opacity='1'">
+                    Validar Acolhimento e Atender <i class="bi bi-arrow-right-circle ms-2"></i>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery.mask/1.14.16/jquery.mask.min.js"></script>
+
+<script>
+    $(document).ready(function(){
+        $('.rg').mask('00.000.000-0');
+        $('.cep').mask('00000-000');
+        $('.tel').mask('(00) 0 0000-0000');
+    });
+
+    function buscaCep() {
+        let cep = document.getElementById('cep').value.replace(/\D/g, '');
+        if (cep.length === 8) {
+            fetch(`https://viacep.com.br/ws/${cep}/json/`)
+                .then(res => res.json())
+                .then(dados => {
+                    if (!("erro" in dados)) {
+                        document.getElementById('endereco').value = `${dados.logradouro}, ${dados.bairro} - ${dados.localidade}/${dados.uf}`;
+                    }
+                });
+        }
+    }
+</script>
+
+{% endblock %}

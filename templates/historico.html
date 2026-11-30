@@ -1,0 +1,224 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<style>
+    /* Estilo Premium para o Botão MedFlow */
+    .btn-roxa-medflow {
+        background-color: #6f42c1;
+        border-color: #6f42c1;
+        color: white;
+        transition: all 0.2s ease-in-out;
+    }
+    /* Estilo Premium para o Botão Outline MedFlow */
+    .btn-outline-roxa-medflow {
+        color: #6f42c1;
+        border-color: #6f42c1;
+        background-color: transparent;
+        transition: all 0.2s ease-in-out;
+    }
+    .btn-outline-roxa-medflow:hover {
+        background-color: #6f42c1;
+        color: white;
+        border-color: #6f42c1;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(111, 66, 193, 0.15);
+    }
+    .btn-roxa-medflow:hover {
+        background-color: #59359a;
+        border-color: #59359a;
+        color: white;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(111, 66, 193, 0.25);
+    }
+
+    /* Regras de Impressão */
+    @media print {
+        nav, .navbar, .no-print {
+            display: none !important;
+        }
+
+        @page {
+            margin: 1.5cm; /* Diminui as bordas brancas do papel */
+        }
+        
+        body {
+            background-color: white !important;
+            color: black !important;
+        }
+        .card {
+            border: none !important;
+            padding: 0 !important;
+        }
+        /* Força TODOS os accordions a ficarem abertos no papel */
+        .collapse:not(.show) {
+            display: block !important;
+            height: auto !important;
+            visibility: visible !important;
+        }
+        .accordion-button::after {
+            display: none !important;
+        }
+        .accordion-button {
+            padding: 0.5rem 0 !important;
+            background-color: white !important;
+            color: black !important;
+            font-weight: bold !important;
+            border-bottom: 1px solid #ddd !important;
+            box-shadow: none !important;
+        }
+        .accordion-item {
+            border: none !important;
+            margin-bottom: 20px !important;
+            page-break-inside: avoid;
+        }
+    }
+</style>
+
+<div class="card mb-4 border border-dark">
+    <div class="card-body p-3">
+        
+        <h5 class="card-title text-center fw-bold mb-3 d-print-none text-secondary">PRONTUÁRIO MÉDICO</h5>
+
+        <div class="mb-2" style="font-size: 0.95rem;">
+            <span class="me-4"><strong>NOME:</strong> {{ paciente.nome | upper }}</span>
+            <span class="me-4"><strong>NASCIMENTO:</strong> {{ paciente.nascimento.strftime('%d/%m/%Y') if paciente.nascimento else '--' }}</span>
+            <span><strong>IDADE:</strong> {{ paciente.idade ~ ' anos' if paciente.idade else '--' }}</span>
+        </div>
+
+        <div class="mb-2" style="font-size: 0.95rem;">
+            <span class="me-4"><strong>CPF:</strong> {{ paciente.cpf_formatado }}</span>
+            <span><strong>RG:</strong> {{ paciente.rg or '--' }}</span>
+        </div>
+
+        <div class="mb-2" style="font-size: 0.95rem;">
+            <span class="me-4"><strong>ALERGIAS:</strong> <span class="text-danger fw-bold">{{ paciente.alergias or 'Nenhuma' }}</span></span>
+            <span><strong>OBSERVAÇÕES:</strong> {{ paciente.observacoes or 'Nada consta' }}</span>
+        </div>
+
+        <div class="d-print-none mt-3 pt-3 border-top border-light-subtle text-muted" style="font-size: 0.85rem;">
+            <div class="row mb-1">
+                <div class="col-md-4">
+                    <strong>TELEFONE:</strong> {{ paciente.celular or '--' }}
+                </div>
+                <div class="col-md-8">
+                    <strong>EMAIL:</strong> {{ paciente.email or '--' }}
+                </div>
+            </div>
+            <div class="row mb-1">
+                <div class="col-12">
+                    <strong>ENDEREÇO:</strong> 
+                    {{ paciente.endereco or '--' }}
+                    {% if paciente.numero %}, {{ paciente.numero }}{% endif %}
+                    {% if paciente.cep %} - CEP: {{ paciente.cep }}{% endif %}
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-md-4">
+                    <strong>ESTADO CIVIL:</strong> {{ paciente.estado_civil or '--' }}
+                </div>
+                <div class="col-md-8">
+                    <strong>PROFISSÃO:</strong> {{ paciente.profissao or '--' }}
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<h5 class="mb-3 text-secondary">Histórico de Consultas</h5>
+
+<div class="accordion" id="accordionHistorico">    
+    {% for consulta in consultas %}
+        {% if consulta.status == 'Faltou' %}
+            <div class="alert alert-danger mb-3 shadow-sm border-0 d-flex align-items-center">
+                <i class="bi bi-person-x-fill fs-4 me-3"></i> 
+                <div>
+                    <strong>Paciente não compareceu</strong> <br>
+                    <small>Consulta original em: {{ consulta.data.strftime('%d/%m/%Y - %H:%M') }}</small>
+                </div>
+            </div>
+        {% else %}
+            <div class="accordion-item shadow-sm mb-2">
+                <h2 class="accordion-header" id="heading{{ consulta.id }}">
+                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapse{{ consulta.id }}">
+                        <strong>Consulta em: {{ consulta.data.strftime('%d/%m/%Y - %H:%M') }}</strong>
+                    </button>
+                </h2>
+                
+                <div id="collapse{{ consulta.id }}" class="accordion-collapse collapse" data-bs-parent="#accordionHistorico">
+                    <div class="accordion-body">
+                        
+                        <div class="mb-2">
+                            <small class="text-muted fw-bold">Queixa:</small>
+                            <p class="mb-1">{{ consulta.queixa or 'Não preenchido' }}</p>
+                        </div>
+
+                        <div class="mb-2">
+                            <small class="text-muted fw-bold">Exame Neurológico:</small>
+                            <p class="mb-1">{{ consulta.exame_neuro or 'Não preenchido' }}</p>
+                        </div>
+
+                        <div class="mb-2">
+                            <small class="text-muted fw-bold">Prescrição:</small>
+                            <p class="mb-1">{{ consulta.prescricao or 'Não preenchido' }}</p>
+                        </div>
+
+                        {% if consulta.pedidos_exames %}
+                        <div class="mb-2">
+                            <small class="text-muted fw-bold">Pedidos de Exames:</small>
+                            <p class="mb-1">{{ consulta.pedidos_exames }}</p>
+                        </div>
+                        {% endif %}
+
+                        {% if consulta.cid or consulta.atestado_dias > 0 %}
+                        <div class="mt-3 mb-2 p-3 bg-light border rounded">
+                            <h6 class="fw-bold mb-2"><i class="bi bi-file-medical text-primary"></i> Informações Adicionais</h6>
+                            <ul class="mb-0 list-unstyled small">
+                                {% if consulta.cid %}<li><span class="text-muted">CID:</span> <strong>{{ consulta.cid }}</strong></li>{% endif %}
+                                
+                                {% if consulta.atestado_dias > 0 %}
+                                    <li><span class="text-muted">Atestado:</span> <strong>{{ consulta.atestado_dias }} dias</strong> 
+                                    {% if consulta.atestado_texto %}({{ consulta.atestado_texto }}){% endif %}</li>
+                                {% endif %}
+                                
+                                {% if consulta.retorno_meses > 0 %}<li><span class="text-muted">Retorno solicitado em:</span> <strong>{{ consulta.retorno_meses }} meses</strong></li>{% endif %}
+                            </ul>
+                        </div>
+                        {% endif %}
+
+                        {% if consulta.arquivos %}
+                        <div class="mt-3 d-print-none">
+                            <small class="text-muted fw-bold"><i class="bi bi-paperclip"></i> Anexos:</small>
+                            <ul class="list-group list-group-flush mt-1">
+                                {% for arq in consulta.arquivos %}
+                                <li class="list-group-item bg-transparent px-0 py-1 border-0">
+                                    <a href="{{ url_for('baixar_exame', nome_arquivo=arq.nome_arquivo) }}" target="_blank" class="text-decoration-none">
+                                        <i class="bi bi-file-earmark-image"></i> {{ arq.nome_arquivo }}
+                                    </a>
+                                </li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                        {% endif %}
+
+                        <div class="text-end mt-3 pt-3 border-top border-light-subtle d-print-none">
+                            <a href="{{ url_for('atender', consulta_id=consulta.id) }}" class="btn btn-sm btn-outline-roxa-medflow shadow-sm px-3" style="border-radius: 6px;">
+                                <i class="bi bi-pencil-square me-1"></i> Editar Evolução
+                            </a>
+                        </div>
+                    </div> 
+                </div> 
+            </div> 
+        {% endif %} 
+    {% endfor %} 
+</div> 
+
+<div class="mt-4 mb-5 d-flex gap-2 d-print-none">
+    <a href="{{ url_for('agenda') }}" class="btn btn-outline-secondary fw-bold shadow-sm">
+        <i class="bi bi-arrow-left"></i> Voltar
+    </a>
+    <button onclick="window.print()" class="btn btn-roxa-medflow fw-bold shadow-sm">
+        <i class="bi bi-printer me-1"></i> Imprimir Histórico
+    </button>
+</div>
+{% endblock %}

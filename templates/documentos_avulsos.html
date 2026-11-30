@@ -1,0 +1,186 @@
+{% extends "base.html" %}
+{% block content %}
+
+<style>
+    :root {
+        --wpp-color: #0d9488;    /* Teal elegante para WhatsApp */
+        --mail-color: #4f46e5;   /* Indigo elegante para E-mail */
+        --print-color: #64748b;  /* Slate gray para Imprimir */
+    }
+
+    /* Botões Premium */
+    .btn-icon-print { color: var(--print-color); border: 1px solid #cbd5e1; background: #fff; transition: 0.2s; }
+    .btn-icon-print:hover { background: var(--print-color); color: #fff; border-color: var(--print-color); }
+
+    .btn-icon-wpp { color: var(--wpp-color); border: 1px solid var(--wpp-color); background: transparent; transition: 0.2s; }
+    .btn-icon-wpp:hover { background: var(--wpp-color); color: #fff; }
+
+    .btn-icon-mail { color: var(--mail-color); border: 1px solid var(--mail-color); background: transparent; transition: 0.2s; }
+    .btn-icon-mail:hover { background: var(--mail-color); color: #fff; }
+
+    .cursor-pointer { cursor: pointer; transition: opacity 0.2s; }
+    .cursor-pointer:hover { opacity: 0.8; }
+</style>
+
+<div class="container-fluid mt-3">
+    <h3 class="mb-4 text-secondary"><i class="bi bi-file-earmark-medical"></i> Emissão de Documentos Avulsos</h3>
+
+    <div class="card shadow-sm border-0">
+        <div class="card-body p-4">
+            <form action="{{ url_for('gerar_documento_avulso') }}" method="POST">
+                
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <label for="paciente_id" class="form-label fw-bold">Selecione o Paciente</label>
+                        <select class="form-select" id="paciente_id" name="paciente_id" required>
+                            <option value="" selected disabled>Escolha um paciente...</option>
+                            {% for p in pacientes %}
+                                <option value="{{ p.id }}">{{ p.nome }} (CPF: {{ p.cpf }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    
+                    <div class="col-md-6">
+                        <label for="tipo_doc" class="form-label fw-bold">Tipo de Documento</label>
+                        <select class="form-select" id="tipo_doc" name="tipo_doc" required onchange="toggleCamposExtras()">
+                            <option value="receita" selected>Receituário</option>
+                            <option value="exame">Pedido de Exames</option>
+                            <option value="atestado">Atestado Médico</option>
+                            <option value="laudo">Laudo Médico (TEA/TDAH)</option>
+                            <option value="declaracao">Declaração de Acompanhante</option> 
+                        </select>
+                    </div>
+                </div>
+
+                <div class="row mb-3" id="div_acompanhante" style="display: none;">
+                    <div class="col-md-12">
+                        <label for="nome_acompanhante" class="form-label fw-bold" style="color: var(--print-color);">Nome do Acompanhante</label>
+                        <input type="text" class="form-control" id="nome_acompanhante" name="nome_acompanhante" placeholder="Ex: João da Silva (Filho)">
+                    </div>
+                </div>
+
+                <div class="row mb-3">
+                    <div class="col-md-4" id="div_cid">
+                        <label for="cid" class="form-label fw-bold">CID (Opcional)</label>
+                        <input type="text" class="form-control" id="cid" name="cid" placeholder="Ex: F84.0">
+                    </div>
+                    
+                    <div class="col-md-4" id="div_dias" style="display: none;">
+                        <label for="dias" class="form-label fw-bold">Dias de Afastamento</label>
+                        <input type="number" class="form-control" id="dias" name="dias" placeholder="Ex: 5" min="0">
+                    </div>
+                </div>
+
+                <div id="painel_exames" class="bg-light border-0 rounded-3 shadow-sm mb-3 p-3" style="display: none;">
+                    <div class="row">
+                        <div class="col-md-7 border-end border-secondary-subtle">
+                            <small class="text-muted fw-bold d-block mb-2 text-uppercase" style="font-size: 0.75rem;">Laboratoriais:</small>
+                            <div class="d-flex flex-wrap gap-2">
+                                <span class="badge bg-secondary cursor-pointer btn-add" onclick="addExame('Hemograma Completo')">Hemograma</span>
+                                <span class="badge bg-secondary cursor-pointer btn-add" onclick="addExame('Glicemia de jejum, HbA1c')">Glicemia/HbA1c</span>
+                                <span class="badge bg-secondary cursor-pointer btn-add" onclick="addExame('Ureia e Creatinina')">Função Renal</span>
+                                <span class="badge bg-secondary cursor-pointer btn-add" onclick="addExame('Eletrólitos (Na, K, Ca, Mg)')">Eletrólitos</span>
+                                <span class="badge bg-secondary cursor-pointer btn-add" onclick="addExame('TGO, TGP, GGT')">Função Hepática</span>
+                                <span class="badge bg-secondary cursor-pointer btn-add" onclick="addExame('Perfil Lipídico completo')">Perfil Lipídico</span>
+                                <span class="badge bg-secondary cursor-pointer btn-add" onclick="addExame('TSH, T4 Livre')">Tireoide</span>
+                                <span class="badge bg-secondary cursor-pointer btn-add" onclick="addExame('Vitamina B12 e Ácido Fólico')">B12/Fólico</span>
+                                <span class="badge bg-secondary cursor-pointer btn-add" onclick="addExame('Vitamina D, Ferritina')">Vit D/Ferritina</span>
+                                <span class="badge bg-secondary cursor-pointer btn-add" onclick="addExame('VHS, PCR')">Inflamatórios</span>
+                                <span class="badge bg-secondary cursor-pointer btn-add" onclick="addExame('Sorologias (HIV, VDRL, Hepatites)')">Sorologias</span>
+                                <span class="badge bg-secondary cursor-pointer btn-add" onclick="addExame('FAN, Fator Reumatoide')">Autoimunes</span>
+                            </div>
+                        </div>
+                        <div class="col-md-5 ps-3">
+                            <small class="text-muted fw-bold d-block mb-2 text-uppercase" style="font-size: 0.75rem;">Imagem e Neurofisiologia:</small>
+                            <div class="d-flex flex-wrap gap-2">
+                                <span class="badge bg-dark cursor-pointer btn-add" onclick="addExame('Ressonância Magnética de Encéfalo')">RM Encéfalo</span>
+                                <span class="badge bg-dark cursor-pointer btn-add" onclick="addExame('Tomografia de Crânio')">TC Crânio</span>
+                                <span class="badge bg-dark cursor-pointer btn-add" onclick="addExame('Eletroencefalograma (EEG)')">EEG</span>
+                                <span class="badge bg-dark cursor-pointer btn-add" onclick="addExame('Eletroneuromiografia (ENMG)')">ENMG</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <label for="conteudo" class="form-label fw-bold">Conteúdo do Documento</label>
+                    <textarea class="form-control" id="conteudo" name="conteudo" rows="8" placeholder="Digite os medicamentos, exames solicitados ou o texto do laudo aqui..." required></textarea>
+                </div>
+
+                <div class="d-flex justify-content-end border-top pt-4 mt-4">
+                    <div class="btn-group shadow-sm" role="group">
+                        <button type="submit" name="acao" value="imprimir" formtarget="_blank" class="btn btn-icon-print fw-bold px-4">
+                            <i class="bi bi-printer me-2"></i> Imprimir
+                        </button>
+                        
+                        <button type="submit" name="acao" value="whatsapp" formtarget="_self" class="btn btn-icon-wpp fw-bold px-4">
+                            <i class="bi bi-whatsapp me-2"></i> WhatsApp
+                        </button>
+                        
+                        <button type="submit" name="acao" value="email" formtarget="_self" class="btn btn-icon-mail fw-bold px-4">
+                            <i class="bi bi-envelope me-2"></i> E-mail
+                        </button>
+                    </div>
+                </div>
+
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+function toggleCamposExtras() {
+    const tipo = document.getElementById('tipo_doc').value;
+    const divDias = document.getElementById('div_dias');
+    const painelExames = document.getElementById('painel_exames');
+    const divAcompanhante = document.getElementById('div_acompanhante');
+    const campoConteudo = document.getElementById('conteudo');
+    
+    // Controle do Atestado
+    if (tipo === 'atestado') {
+        divDias.style.display = 'block';
+    } else {
+        divDias.style.display = 'none';
+        document.getElementById('dias').value = '';
+    }
+
+    // Controle do Acompanhante
+    if (tipo === 'declaracao') {
+        divAcompanhante.style.display = 'block';
+        document.getElementById('nome_acompanhante').required = true; 
+        campoConteudo.value = "Declaração de comparecimento"; 
+    } else {
+        divAcompanhante.style.display = 'none';
+        document.getElementById('nome_acompanhante').required = false;
+        document.getElementById('nome_acompanhante').value = '';
+        if (campoConteudo.value === "Declaração de comparecimento") {
+            campoConteudo.value = "";
+        }
+    }
+
+    // Controle dos Exames
+    if (tipo === 'exame') {
+        painelExames.style.display = 'block';
+        campoConteudo.placeholder = "Os exames clicados acima aparecerão aqui...";
+    } else {
+        painelExames.style.display = 'none';
+        campoConteudo.placeholder = "Digite o texto do documento aqui...";
+    }
+}
+
+function addExame(nomeExame) {
+    const campo = document.getElementById('conteudo');
+    if (campo.value) {
+        campo.value += '\n' + nomeExame;
+    } else {
+        campo.value = nomeExame;
+    }
+    campo.focus();
+}
+
+document.addEventListener("DOMContentLoaded", function() {
+    toggleCamposExtras();
+});
+</script>
+
+{% endblock %}

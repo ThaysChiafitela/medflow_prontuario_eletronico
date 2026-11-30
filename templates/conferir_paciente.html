@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<style>
+    .text-medflow {
+        color: var(--accent-color) !important;
+    }
+    .bg-medflow-header {
+        background-color: var(--sidebar-bg) !important;
+        border-bottom: 5px solid var(--accent-color);
+    }
+    .btn-medflow {
+        background-color: var(--accent-color);
+        color: white;
+        border: none;
+        transition: all 0.2s ease-in-out;
+    }
+    .btn-medflow:hover {
+        background-color: #59339d;
+        color: white;
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(111, 66, 193, 0.2);
+    }
+</style>
+
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card shadow-lg border-0 rounded-4 overflow-hidden">
+                
+                <div class="card-header bg-medflow-header text-white p-4">
+                    <h3 class="mb-0 fw-bold"><i class="bi bi-person-check-fill me-2"></i> Confirmar Paciente Existente</h3>
+                    <p class="mb-0 text-white-50 mt-1">Este CPF já possui um cadastro ativo no sistema.</p>
+                </div>
+                
+                <div class="card-body p-5 bg-white">
+                    <div class="row mb-4 align-items-center">
+                        <div class="col-sm-4 text-muted fw-bold text-uppercase small">Nome Completo:</div>
+                        <div class="col-sm-8 fs-4 fw-bold text-medflow">{{ paciente.nome }}</div>
+                    </div>
+                    <div class="row mb-4 align-items-center">
+                        <div class="col-sm-4 text-muted fw-bold text-uppercase small">CPF:</div>
+                        <div class="col-sm-8 fs-5">{{ paciente.cpf_formatado or paciente.cpf }}</div>
+                    </div>
+                    <div class="row mb-4 align-items-center">
+                        <div class="col-sm-4 text-muted fw-bold text-uppercase small">WhatsApp:</div>
+                        <div class="col-sm-8 fs-5 text-success"><i class="bi bi-whatsapp me-2"></i> {{ paciente.celular }}</div>
+                    </div>
+                    <div class="row mb-4 align-items-center">
+                        <div class="col-sm-4 text-muted fw-bold text-uppercase small">E-mail:</div>
+                        <div class="col-sm-8 fs-5">{{ paciente.email or 'Não informado' }}</div>
+                    </div>
+
+                    <hr class="my-4 border-light">
+
+                    <div class="d-flex justify-content-between align-items-center mt-4">
+                        <a href="{{ url_for('novo_paciente') }}"
+                            class="btn btn-outline-secondary btn-lg rounded-pill px-4 shadow-sm">
+                            <i class="bi bi-arrow-left me-2"></i> Voltar
+                        </a>
+                        
+                        <a href="{{ url_for('novo_agendamento', paciente_id=paciente.id) }}"
+                            class="btn btn-medflow btn-lg rounded-pill px-5 shadow">
+                            Prosseguir para Agendamento <i class="bi bi-calendar-check ms-2"></i>
+                        </a>
+                    </div>
+                </div>
+                
+                <div class="card-footer bg-light p-3 text-center border-0">
+                    <small class="text-muted"><i class="bi bi-info-circle me-1"></i> Se os dados estiverem incorretos, você poderá editá-los no perfil do paciente após prosseguir.</small>
+                </div>
+                
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

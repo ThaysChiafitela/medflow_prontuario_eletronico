@@ -1,0 +1,217 @@
+{% extends 'base.html' %}
+
+{% block content %}
+
+<style>
+    .exam-gallery {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+        gap: 15px;
+        margin-top: 15px;
+    }
+
+    .exam-item {
+        position: relative;
+        border-radius: 10px;
+        overflow: hidden;
+        border: 1px solid var(--border, #f1f3f5);
+        background: var(--bg, #f8f9fa);
+        transition: transform 0.2s, box-shadow 0.2s;
+        cursor: pointer;
+        aspect-ratio: 1 / 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .exam-item:hover {
+        transform: scale(1.05);
+        box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        z-index: 10;
+        border-color: var(--accent-color, #6f42c1);
+    }
+
+    .exam-item img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .exam-item .file-icon {
+        font-size: 2.5rem;
+        color: #dc3545; 
+    }
+
+    .exam-item .file-name {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        background: rgba(31, 41, 55, 0.85); 
+        color: #fff;
+        font-size: 10px;
+        padding: 6px 4px;
+        text-align: center;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        font-weight: 500;
+    }
+</style>
+
+<div class="card border-0 shadow-sm mb-3" style="border-radius: 12px;">
+    <div class="card-body bg-light rounded border-start border-4 {% if consulta.paciente.alergias %}border-danger{% else %}border-primary{% endif %}" style="border-radius: 12px;">
+        <div class="row align-items-center">
+            <div class="col-12 col-md-8">
+                <h3 class="fw-bold mb-1">{{ consulta.paciente.nome }}</h3>
+                <p class="mb-0 text-muted">
+                    <span class="me-3"><strong>CPF:</strong> {{ consulta.paciente.cpf_formatado }}</span>
+                    <span class="me-3"><strong>Idade:</strong> {{ consulta.paciente.idade }} anos</span>
+                    {% set total_consultas = consulta.paciente.consultas|length %}
+                    
+                    <span class="badge {% if total_consultas <= 1 %}bg-primary{% else %}bg-info{% endif %} ms-1 shadow-sm">
+                        {% if total_consultas <= 1 %}
+                            1ª Consulta
+                        {% else %}
+                            {{ total_consultas }}ª Consulta (Retorno)
+                        {% endif %}
+                    </span>
+                </p>
+            </div>
+
+            <div class="col-12 col-md-4 text-end">
+                {% if consulta.paciente.alergias %}
+                    <div class="p-2 border border-danger rounded bg-white text-center shadow-sm">
+                        <h6 class="text-danger fw-bold mb-1">
+                            <i class="bi bi-exclamation-triangle-fill"></i> ALERGIAS
+                        </h6>
+                        <p class="text-dark mb-0 fw-bold small">{{ consulta.paciente.alergias }}</p>
+                    </div>
+                {% else %}
+                    <div class="p-2 border border-secondary rounded bg-white opacity-50 text-center">
+                        <h6 class="text-muted mb-1 small text-uppercase fw-bold">Sem Alergias Relatadas</h6>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="text-end mb-3 d-print-none">
+    <form action="{{ url_for('marcar_falta', id=consulta.id) }}" method="POST" class="d-inline">
+        <button type="submit" class="btn btn-outline-danger btn-sm shadow-sm px-3" onclick="return confirm('Confirmar falta do paciente? Essa ação não pode ser desfeita.')" style="border-radius: 8px;">
+            <i class="bi bi-person-x me-1"></i> Marcar Falta
+        </button>
+    </form>
+</div>
+
+<div class="card shadow-sm border-0 mb-4" style="border-radius: 12px;">
+    <div class="card-header bg-white py-3 border-bottom-0">
+        <h5 class="mb-0 fw-bold text-dark"><i class="bi bi-clipboard2-pulse me-2 text-primary"></i>Evolução Clínica</h5>
+    </div>
+    
+    <div class="card-body bg-white p-4 pt-0">
+        <form method="POST" enctype="multipart/form-data" id="formAtendimento">
+            {{ form.csrf_token }}
+
+            <div class="mb-4">
+                {{ form.queixa.label(class="form-label fw-bold text-dark small text-uppercase") }}
+                {{ form.queixa(class="form-control bg-light border-0 shadow-sm", rows="6", placeholder="Digite a queixa principal e história da moléstia atual...") }}
+            </div>
+
+            <div class="mb-4">
+                {{ form.exame_neuro.label(class="form-label fw-bold text-dark small text-uppercase") }}
+                {{ form.exame_neuro(class="form-control bg-light border-0 shadow-sm", rows="8", placeholder="Descreva o exame físico e neurológico...") }}
+            </div>
+
+            <div class="mb-4 w-50">
+                {{ form.retorno_meses.label(class="form-label fw-bold text-dark small text-uppercase") }}
+                {{ form.retorno_meses(class="form-select bg-light border-0 shadow-sm") }}
+            </div>
+
+            <hr class="my-4 border-light">
+
+            <h6 class="fw-bold text-dark mb-3"><i class="bi bi-images me-2 text-muted"></i>Galeria de Exames e Anexos</h6>
+            
+            <div class="bg-light p-4 rounded-3 border border-light mb-4 shadow-sm">
+                <div class="mb-4">
+                    <label class="form-label small fw-bold text-muted text-uppercase mb-2">Anexar Novos Arquivos</label>
+                    <input type="file" name="arquivos_exames" class="form-control bg-white shadow-sm" multiple accept=".pdf,.jpg,.jpeg,.png,.webp">
+                    <small class="text-muted mt-2 d-block">Selecione fotos ou PDFs de laudos e exames de imagem.</small>
+                </div>
+
+                <h6 class="form-label text-muted small text-uppercase fw-bold mt-2">Arquivos Salvos Neste Atendimento</h6>
+                <div class="exam-gallery mt-2">
+                    {% for arquivo in consulta.arquivos %}
+                        {% set url_arquivo = url_for('baixar_exame', nome_arquivo=arquivo.nome_arquivo) %}
+                        {% set extensao = arquivo.nome_arquivo.split('.')[-1]|lower %}
+                        
+                        <div class="exam-item shadow-sm" onclick="verExame('{{ url_arquivo }}', '{{ extensao }}')" title="{{ arquivo.nome_arquivo.split('_', 1)[-1] }}">
+                            {% if extensao in ['jpg', 'jpeg', 'png', 'webp'] %}
+                                <img src="{{ url_arquivo }}" alt="Exame">
+                            {% else %}
+                                <div class="file-icon"><i class="bi bi-file-earmark-pdf-fill"></i></div>
+                            {% endif %}
+                            <div class="file-name">{{ arquivo.nome_arquivo.split('_', 1)[-1] }}</div>
+                        </div>
+                    {% else %}
+                        <div class="text-muted small w-100 py-3" style="grid-column: 1 / -1;">
+                            <i class="bi bi-folder-x fs-4 d-block mb-1 opacity-50"></i>
+                            Nenhum exame anexado a este atendimento ainda.
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="d-flex justify-content-between align-items-center mt-4 pt-3 border-top">
+                <a href="{{ url_for('agenda') }}" class="btn btn-outline-secondary shadow-sm px-4" style="border-radius: 8px;">
+                    <i class="bi bi-arrow-left me-2"></i> Voltar para Agenda
+                </a>
+
+                <button type="submit" class="btn text-white px-5 fw-bold shadow-sm" style="background-color: var(--accent-color); border: none; border-radius: 8px;">
+                    Salvar Evolução e Avançar <i class="bi bi-arrow-right ms-2"></i>
+                </button>
+            </div>
+
+        </form>
+    </div>
+</div>
+
+<div class="modal fade" id="modalLightbox" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered">
+        <div class="modal-content border-0 bg-transparent">
+            <div class="modal-header border-0 justify-content-end pb-0">
+                <button type="button" class="btn btn-light rounded-circle shadow-sm mb-2" data-bs-dismiss="modal" aria-label="Close">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </div>
+            <div class="modal-body p-0 text-center">
+                <img id="imgExpandida" src="" class="img-fluid rounded shadow-lg" style="max-height: 85vh; display: none; margin: 0 auto;">
+                <iframe id="pdfExpandido" src="" width="100%" height="75vh" style="display: none; border-radius: 12px; background: white; min-height: 600px;"></iframe>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function verExame(url, ext) {
+        const img = document.getElementById('imgExpandida');
+        const pdf = document.getElementById('pdfExpandido');
+        const modal = new bootstrap.Modal(document.getElementById('modalLightbox'));
+
+        img.style.display = 'none';
+        pdf.style.display = 'none';
+
+        if (['jpg', 'jpeg', 'png', 'webp'].includes(ext)) {
+            img.src = url;
+            img.style.display = 'block';
+        } else {
+            pdf.src = url;
+            pdf.style.display = 'block';
+        }
+
+        modal.show();
+    }
+</script>
+
+{% endblock %}

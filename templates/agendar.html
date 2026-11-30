@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agendamento - MedFlow</title>
+    
+    <meta property="og:title" content="Agendamento Online - MedFlow - Dra. Sofia Albuquerque">
+    <meta property="og:description" content="Acesse para escolher o melhor horário para a sua consulta na Clínica MedFlow. Rápido e seguro.">
+    <meta property="og:image" content="{{ url_for('static', filename='logo_receita.png', _external=True) }}">
+    <meta property="og:url" content="{{ request.url }}">
+    <meta property="og:type" content="website">
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <style>
+        :root {
+            --accent-color: #6f42c1;
+            --body-bg: #f8f9fa;
+            --sidebar-bg: #2c3e50; 
+        }
+        body { background-color: var(--body-bg); font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        .card-agendamento { border-radius: 15px; box-shadow: 0 10px 20px rgba(0,0,0,0.05); border: none; }
+        .btn-horario { margin: 5px; width: 85px; font-weight: 500; }
+        
+        /* Tema Medflow para os botões */
+        .btn-medflow { background-color: var(--accent-color); color: white; border: none; }
+        .btn-medflow:hover { background-color: #59339d; color: white; }
+        .btn-outline-medflow { color: var(--accent-color); border-color: var(--accent-color); }
+        .btn-outline-medflow:hover { background-color: var(--accent-color); color: white; }
+        .btn-check:checked + .btn-outline-medflow { background-color: var(--accent-color); color: white; border-color: var(--accent-color); }
+
+        .medflow-header { 
+            background-color: var(--sidebar-bg); 
+            border-radius: 15px 15px 0 0; 
+            padding: 30px 20px; 
+            text-align: center; 
+            border-bottom: 5px solid var(--accent-color);
+        }
+        .logo-agendamento {
+            max-width: 240px;
+            height: auto;
+            margin-bottom: 15px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container mt-5 mb-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6">
+            <div class="card card-agendamento">
+                
+                <div class="medflow-header shadow-sm">
+                    <img src="{{ url_for('static', filename='logo_clinica.png') }}" alt="Logo MedFlow" class="logo-agendamento">
+                    <h5 class="mb-0 fw-bold text-white">Agendamento Online</h5>
+                    <small class="text-white-50">Dra. Sofia Albuquerque - Neurologista</small>
+                </div>
+
+                <div class="card-body p-4 p-md-5">
+                    
+                    <form id="formAgendamento" method="POST" action="/agendar">
+                        
+                        <div id="passo-cpf" class="mb-4">
+                            <label class="form-label fw-bold text-dark"><i class="bi bi-person-vcard text-muted me-2"></i>1. CPF do Paciente</label>
+                            <small class="text-muted d-block mb-2">Digite o CPF de quem será consultado (inclusive crianças).</small>
+                            <div class="input-group">
+                                <input type="text" class="form-control form-control-lg bg-light" id="cpf" name="cpf" placeholder="000.000.000-00" maxlength="14" required value="{{ dados_anteriores.cpf if dados_anteriores else '' }}">
+                                <button class="btn btn-medflow px-4 fw-bold" type="button" onclick="buscarPaciente()">Continuar</button>
+                            </div>
+                            <small id="msg-cpf" class="text-danger mt-1 d-none"></small>
+                        </div>
+
+                        <div id="passo-cadastro" class="mb-4 d-none">
+                            <div class="alert alert-info py-2 small border-0 bg-light border-start border-info border-4">Novo por aqui? Preencha os dados básicos.</div>
+                            <input type="text" class="form-control mb-2" id="nome" name="nome" placeholder="Nome Completo do Paciente" value="{{ dados_anteriores.nome if dados_anteriores else '' }}">
+                            <input type="tel" class="form-control mb-2" id="telefone" name="telefone" placeholder="Celular (WhatsApp)" value="{{ dados_anteriores.telefone if dados_anteriores else '' }}">
+                            <input type="date" class="form-control" id="data_nasc" name="data_nasc" value="{{ dados_anteriores.data_nasc if dados_anteriores else '' }}">
+                            <small class="text-muted">Data de Nascimento</small>
+                        </div>
+
+                        <div id="passo-agenda" class="d-none">
+                            <hr class="my-4 border-light">
+                            <h5 class="fw-bold mb-3" id="saudacao" style="color: var(--accent-color);"></h5>
+
+                            <div class="mb-4">
+                                <label class="form-label fw-bold text-dark"><i class="bi bi-credit-card text-muted me-2"></i>Convênio / Pagamento</label>
+                                <select class="form-select bg-light" name="convenio" required>
+                                    <option value="" disabled selected>Selecione...</option>
+                                    <option value="Particular">Particular</option>
+                                    <option value="Unimed">Unimed</option>
+                                    <option value="Amil">Amil</option>
+                                    <option value="Bradesco Saúde">Bradesco Saúde</option>
+                                </select>
+                            </div>
+
+                            <div class="mb-4">
+                                <label class="form-label fw-bold text-dark"><i class="bi bi-calendar3 text-muted me-2"></i>Escolha a Data</label>
+                                <input type="date" class="form-control form-control-lg bg-light" id="data_escolhida" required onchange="buscarHorarios()">
+                            </div>
+
+                            <div class="mb-4">
+                                <label class="form-label fw-bold text-dark"><i class="bi bi-clock text-muted me-2"></i>Horários Livres</label>
+                                <div id="grid-horarios" class="d-flex flex-wrap bg-light p-3 border rounded border-light">
+                                    <span class="text-muted small">Selecione uma data para ver os horários.</span>
+                                </div>
+                                <input type="hidden" id="data_hora" name="data_hora" required>
+                            </div>
+
+                            <button type="submit" class="btn btn-medflow btn-lg w-100 py-3 fw-bold shadow-sm" id="btn-submit" disabled>Confirmar Agendamento</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>  
+    document.getElementById('data_escolhida').min = new Date().toISOString().split("T")[0];
+    const inputNascimento = document.getElementById('data_nasc');
+    if(inputNascimento) {
+        const hoje = new Date();
+        
+        // Calcula exatamente o dia de hoje, mas 7 anos no passado
+        const dataMax = new Date(hoje.getFullYear() - 7, hoje.getMonth(), hoje.getDate());
+        
+        inputNascimento.max = dataMax.toISOString().split("T")[0]; // Trava a data máxima (7 anos)
+        inputNascimento.min = "1920-01-01"; // Trava a data mínima
+    }
+
+    document.getElementById('cpf').addEventListener('input', function (e) {
+        // Pega apenas os números
+        let valor = e.target.value.replace(/\D/g, "");
+        
+        //Se passar de 11 números, corta o excesso
+        if (valor.length > 11) {
+            valor = valor.slice(0, 11);
+        }
+        
+        valor = valor.replace(/(\d{3})(\d)/, "$1.$2");
+        valor = valor.replace(/(\d{3})(\d)/, "$1.$2");
+        valor = valor.replace(/(\d{3})(\d{1,2})$/, "$1-$2");
+        e.target.value = valor;
+    });
+
+    const inputTelefone = document.getElementById('telefone');
+    if(inputTelefone) {
+        inputTelefone.setAttribute('maxlength', '16');
+        inputTelefone.addEventListener('input', function (e) {
+            let v = e.target.value.replace(/\D/g, ''); // Tira tudo que não é número
+            if (v.length > 11) v = v.slice(0, 11); // Limite de 11 números puros
+            
+            // Aplica a máscara passo a passo
+            v = v.replace(/^(\d{2})(\d)/g, '($1) $2'); // Coloca parênteses no DDD
+            v = v.replace(/(\(\d{2}\) \d)(\d)/, '$1 $2'); // Coloca o espaço após o 9
+            v = v.replace(/(\(\d{2}\) \d \d{4})(\d)/, '$1-$2'); // Coloca o traço
+            
+            e.target.value = v;
+        });
+    }
+
+    function buscarPaciente() {
+        const cpfLimpo = document.getElementById('cpf').value.replace(/\D/g, '');
+        const msgErro = document.getElementById('msg-cpf');
+
+        if (cpfLimpo.length !== 11) {
+            msgErro.innerText = "Digite os 11 números do CPF.";
+            msgErro.classList.remove('d-none');
+            return;
+        }
+        msgErro.classList.add('d-none');
+
+        // Não consultamos o CPF no navegador (evita expor dados de pacientes).
+        // O servidor decide, ao receber o formulário, se o paciente já existe.
+        document.getElementById('saudacao').innerText = "Vamos concluir seu agendamento!";
+        document.getElementById('passo-cadastro').classList.remove('d-none');
+        document.getElementById('nome').required = true;
+        document.getElementById('telefone').required = true;
+        document.getElementById('data_nasc').required = true;
+        document.getElementById('passo-agenda').classList.remove('d-none');
+    }
+
+    async function buscarHorarios() {
+        const dataStr = document.getElementById('data_escolhida').value;
+        const grid = document.getElementById('grid-horarios');
+        grid.innerHTML = '<div class="spinner-border text-primary spinner-border-sm" role="status"></div><span class="ms-2 text-muted small">Buscando horários...</span>';
+
+        try {
+            const resposta = await fetch(`/agendar/horarios?data=${dataStr}`);
+            
+            const dados = await resposta.json();
+
+            // Verifica se o servidor recusou a senha
+            if (!resposta.ok) {
+                grid.innerHTML = `<span class="text-danger small"><i class="bi bi-shield-lock me-1"></i>Erro de Permissão: A API Key não foi reconhecida.</span>`;
+                return; 
+            }
+
+            grid.innerHTML = '';
+            
+            if (dados.horarios_livres && dados.horarios_livres.length > 0) {
+                dados.horarios_livres.forEach(hora => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'btn btn-outline-medflow btn-horario';
+                    btn.innerText = hora;
+                    btn.onclick = () => selecionarHorario(btn, dataStr, hora);
+                    grid.appendChild(btn);
+                });
+            } else {
+                grid.innerHTML = '<span class="text-danger small"><i class="bi bi-x-circle me-1"></i>Nenhum horário livre nesta data.</span>';
+                document.getElementById('btn-submit').disabled = true;
+            }
+        } catch (erro) {
+            grid.innerHTML = '<span class="text-danger small">Erro de conexão ao buscar horários.</span>';
+        }
+    }
+
+    function selecionarHorario(botaoClicado, data, hora) {
+        document.querySelectorAll('.btn-horario').forEach(b => {
+            b.classList.remove('btn-medflow', 'text-white');
+            b.classList.add('btn-outline-medflow');
+        });
+        
+        botaoClicado.classList.remove('btn-outline-medflow');
+        botaoClicado.classList.add('btn-medflow', 'text-white');
+
+        document.getElementById('data_hora').value = `${data} ${hora}`;
+        document.getElementById('btn-submit').disabled = false;
+    }
+
+    window.onload = function() {
+        if(document.getElementById('cpf').value.length >= 14) {
+            buscarPaciente();
+        }
+    }
+</script>
+</body>
+</html>

@@ -1,0 +1,97 @@
+{% extends 'base.html' %}
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="fw-bold text-dark mb-0"><i class="bi bi-people me-2 text-muted"></i>Gerenciar Pacientes</h2>
+        <span class="text-muted small">Lista e busca de pacientes cadastrados</span>
+    </div>
+    <a href="{{ url_for('novo_paciente') }}" class="btn text-white shadow-sm px-4 fw-bold" style="background-color: var(--accent-color); border: none; border-radius: 8px;">
+        <i class="bi bi-person-plus me-2"></i> Novo Paciente
+    </a>
+</div>
+
+<div class="card shadow-sm border-0 mb-4" style="border-radius: 12px;">
+    <div class="card-body p-3">
+        <form action="{{ url_for('lista_pacientes') }}" method="GET" class="d-flex align-items-center">
+            <div class="input-group">
+                <span class="input-group-text bg-white border-end-0 text-muted"><i class="bi bi-search"></i></span>
+                <input type="text" name="q" class="form-control border-start-0 ps-0 shadow-none" placeholder="Buscar por nome ou CPF..." value="{{ busca }}">
+                <button type="submit" class="btn text-white px-4 fw-bold shadow-sm" style="background-color: var(--accent-color); border: none;">Buscar</button>
+            </div>
+            {% if busca %}
+                <a href="{{ url_for('lista_pacientes') }}" class="btn btn-light text-muted ms-2 px-3 shadow-sm border fw-bold">Limpar</a>
+            {% endif %}
+        </form>
+    </div>
+</div>
+
+<div class="card shadow-sm border-0" style="border-radius: 12px; overflow: hidden;">
+    <div class="card-body p-0">
+        {% if pacientes %}
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead style="background-color: #f8f9fa; border-bottom: 2px solid #e5e7eb;">
+                        <tr>
+                            <th class="border-0 px-4 py-3 text-secondary" style="font-size: 0.75rem; letter-spacing: 0.8px; font-weight: 700; text-transform: uppercase;">Nome do Paciente</th>
+                            <th class="border-0 py-3 text-secondary" style="font-size: 0.75rem; letter-spacing: 0.8px; font-weight: 700; text-transform: uppercase;">CPF</th>
+                            <th class="border-0 py-3 text-secondary" style="font-size: 0.75rem; letter-spacing: 0.8px; font-weight: 700; text-transform: uppercase;">Celular</th>
+                            <th class="border-0 py-3 text-end px-4 text-secondary" style="font-size: 0.75rem; letter-spacing: 0.8px; font-weight: 700; text-transform: uppercase;">Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for p in pacientes %}
+                        <tr>
+                            <td class="px-4 py-3">
+                                <div class="fw-bold text-dark" style="font-size: 0.95rem;">{{ p.nome.upper() }}</div>
+                            </td>
+                            
+                            <td class="py-3 text-muted" style="font-size: 0.9rem;">
+                                {% if p.cpf and p.cpf|length == 11 %}
+                                    {{ p.cpf[:3] }}.{{ p.cpf[3:6] }}.{{ p.cpf[6:9] }}-{{ p.cpf[9:] }}
+                                {% else %}
+                                    {{ p.cpf }} 
+                                {% endif %}
+                            </td>
+                            
+                            <td class="py-3 text-muted" style="font-size: 0.9rem;">{{ p.celular }}</td>
+                            
+                            <td class="py-3 text-end px-4">
+                                <div class="d-flex justify-content-end align-items-center gap-2">
+                                    
+                                    <a href="{{ url_for('historico_paciente', paciente_id=p.id) }}" class="btn btn-sm text-white shadow-sm rounded-pill px-3 fw-bold" style="background-color: var(--accent-color); border: none;" title="Ver Prontuário">
+                                        <i class="bi bi-file-earmark-medical-fill me-1"></i> Prontuário
+                                    </a>                                    
+                                    
+                                    <a href="{{ url_for('editar_paciente', id=p.id) }}" class="btn btn-sm btn-light border text-secondary shadow-none" title="Editar Cadastro">
+                                        <i class="bi bi-pencil-square"></i> Editar
+                                    </a>                                    
+
+                                    <form action="{{ url_for('excluir_paciente', id=p.id) }}" method="POST" style="display:inline;"
+                                        onsubmit="return confirm('ATENÇÃO: Isso apagará o cadastro e TODO o histórico deste paciente. Confirmar?');">
+                                        <button type="submit" class="btn btn-sm btn-light border text-danger shadow-none" title="Excluir Paciente">
+                                            <i class="bi bi-trash3"></i> Excluir
+                                        </button>
+                                    </form>
+
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="p-5 text-center text-muted">
+                <i class="bi bi-person-x display-4 mb-3 d-block opacity-25"></i>
+                <h5 class="fw-bold text-dark">Nenhum paciente encontrado</h5>
+                {% if busca %}
+                    <p>Nenhum resultado para a busca "<strong>{{ busca }}</strong>".</p>
+                {% else %}
+                    <p>Sua base de dados está vazia. Comece cadastrando um novo paciente!</p>
+                {% endif %}
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

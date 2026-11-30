@@ -1,0 +1,342 @@
+{% extends 'base.html' %}
+
+{% block content %}
+
+<style>
+    /* VARIÁVEIS LOCAIS PARA O CALENDÁRIO */
+    :root {
+        --text: #1f2937;
+        --text-muted: #9ca3af; 
+        --border: #f1f3f5; 
+        --green: #10b981;
+    }
+
+    /* FULLCALENDAR */
+    .fc-toolbar-title { font-size: 22px !important; font-weight: 700 !important; color: var(--text) !important; text-transform: capitalize !important; }
+    .fc-button { font-size: 14px !important; font-weight: 600 !important; padding: 8px 16px !important; border-radius: 8px !important; border: 1px solid var(--border) !important; background: white !important; color: var(--text) !important; box-shadow: none !important; }
+    .fc-button-primary:not(:disabled).fc-button-active, .fc-button-primary:not(:disabled):active { background: var(--accent-color) !important; color: white !important; border-color: var(--accent-color) !important; }
+
+    .fc-theme-standard td, .fc-theme-standard th, .fc-scrollgrid { border-color: var(--border) !important; }
+    
+    .fc .fc-day-today { background: rgba(255, 243, 205, 0.5) !important; }
+    
+    /* Remove linha tracejada do meio */
+    .fc-timegrid-slot-minor { border-top: none !important; }
+
+    .fc-col-header-cell { padding: 12px 0 !important; border-bottom: 1px solid var(--border) !important;}
+    .fc-col-header-cell-cushion { font-size: 14px !important; font-weight: 600 !important; color: var(--text-muted) !important; text-transform: uppercase !important; }
+    .fc-timegrid-slot-label-cushion { font-size: 13px !important; color: var(--text-muted) !important; font-weight: 500 !important; }
+
+    /* ESTILO POST-IT DOS EVENTOS */
+    .fc-event { border: none !important; background: transparent !important; box-shadow: none !important; }
+    .fc-event-main { padding: 0 !important; height: 100%; }
+
+    .postit {
+        height: 100%; padding: 6px 8px; border-radius: 6px; position: relative; overflow: hidden; cursor: pointer; transition: transform 0.1s, box-shadow 0.1s;
+    }
+    .postit:hover { transform: scale(1.02); box-shadow: 0 4px 12px rgba(0,0,0,0.15) !important; z-index: 10; }
+
+    .postit-name { 
+        font-size: 11px; 
+        font-weight: 700; 
+        line-height: 1.2; 
+        margin-bottom: 3px; 
+        white-space: normal !important; 
+        word-wrap: break-word; 
+    }
+    .postit-meta { display: flex; align-items: center; justify-content: space-between; font-size: 11px; opacity: 0.9; }
+    .postit-time { font-weight: 600; }
+    .postit-status { font-style: italic; font-weight: 600; }
+
+    /* Cores dos Post-its */
+    .postit-waiting { background: linear-gradient(135deg, #8e54e9, #6f42c1); color: white; }
+    .postit-done { background: linear-gradient(135deg, #22c55e, #16a34a); color: white; }
+    .postit-missed { background: linear-gradient(135deg, #f3f4f6, #e5e7eb); color: #6b7280; border: 1px solid #d1d5db; }
+    /* zebrado para os bloqueios */
+    .postit-blocked { background: repeating-linear-gradient(45deg, #e5e7eb, #e5e7eb 10px, #d1d5db 10px, #d1d5db 20px); color: #4b5563; border: 1px solid #9ca3af; }
+
+    .flex-grow-1 {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .calendar-card {
+        padding: 20px;
+        background: var(--surface);
+        border-radius: var(--radius);
+        border: 1px solid var(--border);
+        display: flex;
+        flex-direction: column;
+        height: auto !important; 
+        overflow: hidden; 
+        margin-bottom: 20px;
+    }
+
+    /* Ajuste para conter o calendário na tela */
+    #calendar {
+        width: 100% !important;
+        max-width: 100%;
+        margin: 0 auto;
+    }
+
+    /* Estiliza o link "+ mais" para não quebrar a estética */
+    .fc-daygrid-more-link {
+        color: #6f42c1 !important;
+        font-weight: bold;
+        font-size: 0.85em;
+        padding: 2px 5px;
+        border-radius: 4px;
+        background-color: rgba(111, 66, 193, 0.1);
+        display: inline-block;
+        margin-top: 2px;
+    }
+    .fc-daygrid-more-link:hover {
+        background-color: rgba(111, 66, 193, 0.2);
+        text-decoration: none;
+    }
+
+    /* Estilo do número do dia clicável (navLink) */
+    .fc-daygrid-day-number {
+        color: var(--text) !important;
+        font-weight: 700 !important;
+        text-decoration: none !important;
+        transition: all 0.2s;
+        border-radius: 50%;
+        padding: 4px 8px !important;
+        margin: 2px;
+    }
+    .fc-daygrid-day-number:hover {
+        background-color: var(--accent-color) !important;
+        color: white !important;
+    }
+
+    /* Correção de altura no celular */
+    @media (max-width: 768px) {
+        .fc-toolbar { flex-direction: column; gap: 12px; }
+        .fc-toolbar-chunk { display: flex; justify-content: center; width: 100%; }
+        .fc-toolbar-title { font-size: 18px !important; }
+    }
+    
+</style>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="fw-bold text-dark mb-0">Agenda Completa</h2>
+        <span class="text-muted small">Gerenciamento de consultas e horários</span>
+    </div>
+    <div class="d-flex gap-2">
+        <button type="button" class="btn text-dark shadow-sm px-3 fw-bold" style="background-color: #e2e8f0; border: none; border-radius: 8px;" data-bs-toggle="modal" data-bs-target="#modalLiberar">
+            <i class="bi bi-calendar-check me-1"></i> Liberar Dia
+        </button>
+
+        <button type="button" class="btn text-dark shadow-sm px-3 fw-bold" style="background-color: #ffc107; border: none; border-radius: 8px;" data-bs-toggle="modal" data-bs-target="#modalBloqueio">
+            <i class="bi bi-calendar-x me-1"></i> Bloquear Horário
+        </button>
+        <a href="{{ url_for('novo_agendamento') }}" class="btn text-white shadow-sm px-3 fw-bold" style="background-color: var(--accent-color); border: none; border-radius: 8px;">
+            <i class="bi bi-plus-lg me-1"></i> Novo Encaixe
+        </a>
+    </div>
+</div>
+
+<div class="card shadow-sm border-0 p-3 bg-white" style="border-radius: 12px;">
+    <div id='calendar'></div>
+</div>
+
+<script src='https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/index.global.min.js'></script>
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    var calendarEl = document.getElementById('calendar');
+    calendar = new FullCalendar.Calendar(calendarEl, {
+      initialView: window.innerWidth < 768 ? 'timeGridDay' : 'timeGridWeek',
+      locale: 'pt-br',
+      slotMinTime: '08:00:00',
+      slotMaxTime: '19:00:00',
+      allDaySlot: false,
+      slotEventOverlap: false, 
+      
+      // === SOLUÇÃO: Ajuste de Altura e Limite de Eventos ===
+      height: 750, // Altura máxima do calendário
+      dayMaxEvents: 2, // Na visão mensal, mostra no máx 2 eventos e esconde o resto no "+ mais"
+      // ===================================================
+
+      stickyHeaderDates: true, 
+      expandRows: true,       
+      handleWindowResize: true,
+     
+      slotLabelContent: function(arg) {
+          let hour = arg.date.getHours().toString().padStart(2, '0');
+          return hour + 'h';
+      },
+
+      headerToolbar: {
+        left: 'prev,next',
+        center: 'title',
+        right: 'timeGridDay,timeGridWeek,dayGridMonth'
+      },
+      buttonText: { day: 'Dia', week: 'Semana', month: 'Mês' },
+      navLinks: true, 
+      navLinkDayClick: 'timeGridDay', 
+
+      events: '/api/eventos',
+
+      eventContent: function(arg) {
+          const status = arg.event.extendedProps.status || 'Agendado';
+          let cls = 'postit-waiting';
+          let statusText = 'Aguardando';
+
+          if (status === 'Concluído') {
+              cls = 'postit-done';
+              statusText = 'Atendido';
+          } else if (status === 'Cancelado' || status === 'Faltou') {
+              cls = 'postit-missed';
+              statusText = 'Cancelado';
+          } else if (status === 'Bloqueado') {
+              cls = 'postit-blocked';
+              statusText = 'Bloqueado';
+          }
+
+          return {
+              html: `
+                  <div class="postit ${cls}">
+                      <div class="postit-name">${arg.event.title}</div>
+                      <div class="postit-meta">
+                          <span class="postit-time">${arg.timeText}</span>
+                          <span class="postit-status">${statusText}</span>
+                      </div>
+                  </div>
+              `
+          };
+      },
+
+      eventClick: function(info) {
+          info.jsEvent.preventDefault();
+          const id = info.event.id;
+          const nome = info.event.title;
+          const status = info.event.extendedProps.status || 'Agendado';
+
+          if (status === 'Bloqueado') {
+              document.getElementById('modalTitulo').innerText = "Horário Bloqueado";
+              document.getElementById('modalCorpo').innerText = "Deseja remover este bloqueio e liberar o horário?";
+              document.getElementById('btnAtender').style.display = 'none';
+          } else {
+              document.getElementById('modalTitulo').innerText = "Paciente: " + nome;
+              document.getElementById('modalCorpo').innerText = "O que deseja fazer com esta consulta?";
+              document.getElementById('btnAtender').style.display = 'block';
+              document.getElementById('btnAtender').href = '/consulta/' + info.event.id + '/acolhimento';
+          }
+          
+          document.getElementById('formExcluir').action = '/agenda/excluir/' + id;
+
+          var meuModal = new bootstrap.Modal(document.getElementById('modalEvento'));
+          meuModal.show();
+        }
+    }); 
+    
+    calendar.render(); 
+  }); 
+</script>
+
+
+<div class="modal fade" id="modalEvento" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content" style="border-radius: 15px; border: none;">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="modal-title fw-bold" id="modalTitulo">Opções de Agendamento</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+           <div class="modal-body">
+                <p id="modalCorpo" class="text-muted mb-4"></p>
+                <div class="d-grid gap-2">
+                    
+                    <a id="btnAtender" href="#" class="btn btn-lg text-white shadow-sm fw-bold" style="background-color: var(--accent-color); border-radius: 10px;">
+                        <i class="bi bi-clipboard2-pulse me-2"></i> Realizar Acolhimento
+                    </a>
+                    
+                    <form id="formExcluir" method="POST" action="">
+                        <button type="submit" class="btn btn-lg btn-outline-danger w-100" style="border-radius: 10px;" onclick="return confirm('Confirmar exclusão definitiva?')">
+                            <i class="bi bi-trash3 me-2"></i> Excluir / Liberar Horário
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="modalBloqueio" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form action="{{ url_for('bloquear_agenda') }}" method="POST">
+                <div class="modal-header bg-warning">
+                    <h5 class="modal-title fw-bold text-dark"><i class="bi bi-calendar-x"></i> Bloquear Agenda</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                
+                <div class="modal-body">
+                    <div class="row mb-3">
+                        <div class="col">
+                            <label class="form-label fw-bold small text-muted">Data Início</label>
+                            <input type="date" name="data_inicio" class="form-control" required>
+                        </div>
+                        <div class="col">
+                            <label class="form-label fw-bold small text-muted">Data Fim</label>
+                            <input type="date" name="data_fim" class="form-control" required>
+                        </div>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col">
+                            <label class="form-label fw-bold small text-muted">Hora Início Diário</label>
+                            <input type="time" name="hora_inicio" class="form-control" value="08:00" required>
+                        </div>
+                        <div class="col">
+                            <label class="form-label fw-bold small text-muted">Hora Fim Diário</label>
+                            <input type="time" name="hora_fim" class="form-control" value="19:00" required>
+                        </div>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label fw-bold small text-muted">Motivo do Bloqueio</label>
+                        <input type="text" name="motivo" class="form-control" placeholder="Ex: Conferência, Reunião, Feriado..." required>
+                    </div>
+                    <p class="text-muted mt-3 mb-0" style="font-size: 0.8rem;">
+                        * O sistema criará blocos ocupando a agenda no intervalo escolhido. A Inteligência Artificial não oferecerá estes horários.
+                    </p>
+                </div>
+
+                <div class="modal-footer border-0">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-warning fw-bold text-dark">Confirmar Bloqueio</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="modalLiberar" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-sm">
+        <div class="modal-content">
+            <form action="{{ url_for('liberar_agenda') }}" method="POST">
+                <div class="modal-header bg-light">
+                    <h5 class="modal-title fw-bold text-dark"><i class="bi bi-calendar-check"></i> Liberar Dia</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label fw-bold small text-muted">Qual dia deseja liberar?</label>
+                        <input type="date" name="data_liberar" class="form-control" required>
+                    </div>
+                    <p class="text-muted mt-2 mb-0" style="font-size: 0.8rem;">
+                        * Esta ação removerá <strong>todos os bloqueios</strong> da data escolhida de uma só vez. Consultas de pacientes reais não serão afetadas.
+                    </p>
+                </div>
+
+                <div class="modal-footer border-0">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-success fw-bold text-white">Liberar Horários</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
